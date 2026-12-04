@@ -1,48 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.barrerabenitez-cano.com/web-barrera-benitez-cano-abogados.html</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://www.albogred.com/</loc>
+    <lastmod>2026-12-04</lastmod>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/abogado-civil-almendralejo.html</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://www.albogred.com/consultas.html</loc>
+    <lastmod>2026-12-04</lastmod>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/abogado-penalista-almendralejo.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.albogred.com/consulta-civil.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/abogado-laboral-almendralejo.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.albogred.com/consulta-penal.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/abogado-herencias-almendralejo.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.albogred.com/consulta-laboral.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/abogado-divorcios-almendralejo.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://www.albogred.com/consulta-administrativo.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/aviso-legal.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.1</priority>
+    <loc>https://www.albogred.com/areas.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/politica-privacidad.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.1</priority>
+    <loc>https://www.albogred.com/despacho.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.barrerabenitez-cano.com/politica-cookies.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.1</priority>
+    <loc>https://www.albogred.com/contacto.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.albogred.com/area-cliente.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://www.albogred.com/aviso-legal.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.2</priority>
+  </url>
+  <url>
+    <loc>https://www.albogred.com/privacidad.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.2</priority>
   </url>
 </urlset>
