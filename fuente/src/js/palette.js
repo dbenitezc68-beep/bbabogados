@@ -53,7 +53,7 @@ export function initPalette(ctx) {
   // El cambio entra como un círculo que se abre desde el botón pulsado (View Transitions, donde existan)
   const apply = (id, from) => {
     if (!ids.includes(id) || id === current()) return;
-    if (!motion || !document.startViewTransition) { set(id); return; }
+    if (!motion || !document.startViewTransition || (ctx.fx && !ctx.fx.on('E12'))) { set(id); return; }
     const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
     const x = r && r.width ? r.left + r.width / 2 : innerWidth / 2;
     const y = r && r.height ? r.top + r.height / 2 : innerHeight / 2;

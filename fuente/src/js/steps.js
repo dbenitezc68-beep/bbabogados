@@ -37,7 +37,7 @@ export function initSteps(ctx) {
     const ios = secs.flatMap((sec) => sec._steps.map((s, i) => onVisible(s, (v) => { if (v) sec._set(i); }, '-45% 0px -45% 0px')));
     return () => ios.forEach((io) => io && io.disconnect());
   };
-  if (!motion || !ST) { observe(); return; }
+  if (!motion || !ST || (ctx.fx && !ctx.fx.on('E04'))) { observe(); return; }
 
   const mm = gsap.matchMedia();
   mm.add('(min-width: 900px)', () => {

@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, SERVICES, PALETTES, STEPS, PRICE } from '../src/site.mjs';
+import { SITE, SERVICES, PALETTES, STEPS, PRICE, FX, FX_OFF } from '../src/site.mjs';
 import { page, icon, mark } from '../src/layout.mjs';
 import { home } from '../src/pages/home.mjs';
 import { consultas, products } from '../src/pages/shop.mjs';
@@ -98,6 +98,8 @@ const DATA = {
   services: SERVICES.map(({ id, slug, code, product, short, tagline, keywords, topics, icon: ic }) => ({ id, slug, code, product, short, tagline, keywords, topics, icon: ic })),
   steps: STEPS.map((s, i) => ({ clock: s.clock, short: SHORT[i] })),
   palettes: PALETTES.map(({ id, name, mood, night }) => ({ id, name, mood, night })),
+  fx: FX.map((f) => f.id),
+  fxOff: FX_OFF,
   icons: Object.fromEntries(['civil', 'penal', 'laboral', 'administrativo', 'search', 'user', 'mail', 'doc', 'scale', 'shield', 'arrow'].map((n) => [n, icon(n)])),
   links: [
     ['consultas.html#solicitud', 'Solicitar una consulta', `Formulario en 4 pasos · ${SITE.price} € + IVA`, 'doc'],

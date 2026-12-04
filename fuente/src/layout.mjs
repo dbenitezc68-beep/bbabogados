@@ -1,6 +1,6 @@
 // Piezas comunes de todas las páginas: cabecera, menú, pie, cesta (solicitud), buscador de casos, selector de
 // paletas, iconos y la plantilla <head> con el SEO de cada página.
-import { SITE, SERVICES, PALETTES, NAV, PRICE, FAQ } from './site.mjs';
+import { SITE, SERVICES, PALETTES, NAV, PRICE, FAQ, FX, FX_OFF } from './site.mjs';
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const svcById = (id) => SERVICES.find((s) => s.id === id);
@@ -32,6 +32,7 @@ const P = {
   scale: '<path d="M12 4v16M7 20h10"/><path d="M5 7.5h14"/><path d="m5 7.5-2.5 6a2.7 2.7 0 0 0 5 0z"/><path d="m19 7.5-2.5 6a2.7 2.7 0 0 0 5 0z"/>',
   bolt: '<path d="M13 3.5 5.5 13.5H12L11 20.5l7.5-10H12z"/>',
   menu: '<path d="M4 8h16M4 16h16"/>',
+  spark: '<path d="M11 3.5c.7 4.3 2.7 6.3 7 7-4.3.7-6.3 2.7-7 7-.7-4.3-2.7-6.3-7-7 4.3-.7 6.3-2.7 7-7z"/><path d="M18.5 14.5c.3 1.7 1 2.4 2.7 2.7-1.7.3-2.4 1-2.7 2.7-.3-1.7-1-2.4-2.7-2.7 1.7-.3 2.4-1 2.7-2.7z"/>',
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${P[n] || ''}</svg>`;
 
@@ -206,8 +207,21 @@ const finder = () => `<div class="finder" id="finder" hidden>
   </div>
 </div>`;
 
+// A08 · Precarga con sello (una vez por visita; el <head> decide si se ve con la clase pre-on)
+const sealText = 'ALBOGRED · CONSULTAS JURÍDICAS EN LÍNEA · ALMENDRALEJO · ';
+const preload = () => `<div class="pre" aria-hidden="true">
+  <i class="pre-shut pre-shut-t"></i><i class="pre-shut pre-shut-b"></i>
+  <div class="pre-in">
+    <svg class="pre-mark" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13.6" pathLength="1"/><path d="M16 4.6v2.2M27.4 16h-2.2M16 27.4v-2.2M4.6 16h2.2" pathLength="1"/><path class="pre-check" d="M10.4 15.6l4 4.1 7.6-8.9" pathLength="1"/></svg>
+    <p class="pre-word">${'albogred'.split('').map((c) => `<span>${c}</span>`).join('')}</p>
+    <p class="pre-count mono"><b data-pre-n>000</b><span>Abriendo su despacho en línea</span></p>
+    <svg class="pre-seal" viewBox="0 0 200 200"><defs><filter id="preRough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter><path id="preRing" d="M100 100m-79 0a79 79 0 1 1 158 0a79 79 0 1 1-158 0"/></defs><g filter="url(#preRough)"><circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="100" cy="100" r="64" fill="none" stroke="currentColor" stroke-width="2"/><text font-size="13.2" letter-spacing="2.1" fill="currentColor"><textPath href="#preRing">${sealText}</textPath></text><g transform="translate(70 62) scale(2.5)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${P.scale}</g><text x="100" y="146" text-anchor="middle" font-size="12" letter-spacing="2.4" fill="currentColor">${SITE.years} AÑOS</text></g></svg>
+  </div>
+</div>`;
+
 // Selector de paletas (solo fuera del dominio definitivo o con ?paletas)
 const palettePanel = () => `<div class="pal" id="pal" hidden>
+  <button type="button" class="fx-btn" aria-expanded="false" aria-controls="fxPanel">${icon('spark')}<span>Animaciones</span><b class="mono" data-fx-count>${FX.length - FX_OFF.length}/${FX.length}</b></button>
   <button type="button" class="pal-btn" aria-expanded="false" aria-controls="palPanel"><span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Paleta · <b data-pal-name>Toga</b></span></button>
   <div class="pal-panel" id="palPanel" role="dialog" aria-label="Paletas de color" hidden data-lenis-prevent>
     <div class="pal-h"><p class="mono">Modo revisión · ${PALETTES.length} paletas</p><button type="button" class="icon-btn" data-pal-close aria-label="Cerrar paletas">${icon('close')}</button></div>
@@ -215,7 +229,24 @@ const palettePanel = () => `<div class="pal" id="pal" hidden>
     <ul class="pal-list" role="radiogroup" aria-label="Paleta">${PALETTES.map((p) => `<li><button type="button" role="radio" aria-checked="false" data-pal="${p.id}"><span class="pal-sw" aria-hidden="true">${[p.night, p.paper, p.accent, p.accent2, p.ink].map((c) => `<i style="background:${c}"></i>`).join('')}</span><span class="pal-txt"><b>${esc(p.name)}${p.id === SITE.defaultPalette ? ' <em class="mono">Recomendada</em>' : ''}</b><small>${esc(p.mood)}</small></span></button></li>`).join('')}</ul>
     <div class="pal-f"><button type="button" class="btn btn-ghost btn-s" data-pal-step="-1" aria-label="Paleta anterior">←</button><button type="button" class="btn btn-ghost btn-s" data-pal-step="1" aria-label="Paleta siguiente">→</button><button type="button" class="btn btn-cta btn-s" data-pal-copy>Copiar enlace</button></div>
   </div>
+${fxPanel()}
 </div>`;
+
+// Catálogo de animaciones: interruptor por efecto, enlace para verlo o botón para probarlo
+const fxItem = (f) => `<li><button type="button" role="switch" aria-checked="true" data-fx="${f.id}"><span class="fx-sw" aria-hidden="true"></span><span class="fx-txt"><b><em class="mono">${f.id}</em>${esc(f.name)}</b><small>${esc(f.desc)}</small><span class="fx-where mono">${esc(f.where)}</span></span></button>${f.try ? `<button type="button" class="fx-go mono" data-fx-try="${f.try}">Probar</button>` : `<a class="fx-go mono" href="${f.href}" data-fx-go>Ver</a>`}</li>`;
+const fxPanel = () => {
+  const nuevas = FX.filter((f) => f.group === 'nuevas');
+  const web = FX.filter((f) => f.group !== 'nuevas');
+  return `<div class="pal-panel fx-panel" id="fxPanel" role="dialog" aria-label="Animaciones" hidden data-lenis-prevent>
+    <div class="pal-h"><p class="mono">Modo revisión · ${FX.length} animaciones</p><button type="button" class="icon-btn" data-fx-close aria-label="Cerrar animaciones">${icon('close')}</button></div>
+    <p class="pal-intro">Encienda o apague cada una y pulse <b>Aplicar</b>: la página se recarga con su selección, que se guarda en este navegador. <b>Copiar selección</b> da un enlace con las que se quedan para enviárnoslo.</p>
+    <p class="fx-g mono">Nuevas · ${nuevas.length}</p>
+    <ul class="fx-list">${nuevas.map(fxItem).join('')}</ul>
+    <p class="fx-g mono">Ya estaban en la web · ${web.length}</p>
+    <ul class="fx-list">${web.map(fxItem).join('')}</ul>
+    <div class="fx-f"><button type="button" class="btn btn-ghost btn-s" data-fx-all="1">Todas</button><button type="button" class="btn btn-ghost btn-s" data-fx-all="0">Ninguna</button><button type="button" class="btn btn-ghost btn-s" data-fx-copy>Copiar selección</button><button type="button" class="btn btn-cta btn-s" data-fx-apply>Aplicar</button></div>
+  </div>`;
+};
 
 const mbar = () => `<div class="mbar" id="mbar"><p><span class="mbar-price"><b class="mono">${SITE.price} €</b> + IVA</span><span class="mbar-sub">Informe en horas</span></p><a class="btn btn-cta" href="consultas.html#solicitud">Solicitar consulta</a></div>`;
 
@@ -262,7 +293,10 @@ export function page({ path, title, desc, body, schema = [], noindex = false, ba
   const ld = { '@context': 'https://schema.org', '@graph': [orgLd(), { '@type': 'WebSite', '@id': SITE.origin + '/#web', url: SITE.origin + '/', name: 'albogred', inLanguage: 'es-ES', publisher: { '@id': SITE.origin + '/#despacho' } }, { '@type': 'WebPage', '@id': url + '#pagina', url, name: title, description: desc, inLanguage: 'es-ES', isPartOf: { '@id': SITE.origin + '/#web' } }, ...schema] };
   const palIds = JSON.stringify(PALETTES.map((p) => p.id));
   // Antes de pintar: paleta elegida (enlace o navegador) y si hay animaciones (sin «reducir movimiento»)
-  const boot = `(function(d){var h=d.documentElement,q=new URLSearchParams(location.search),g=function(k){try{return localStorage.getItem(k)}catch(e){return null}},ids=${palIds},p=q.get('paleta')||g('alb-paleta');if(p&&ids.indexOf(p)>-1)h.setAttribute('data-palette',p);var m=g('alb-motion'),r=q.has('reducido')||(m?m==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches);h.className+=' js'+(r?' js-reduced':' js-motion')})(document)`;
+  // y qué animaciones están apagadas (clases no-A01…: ?fx=A01.A02 enciende solo esas y lo guarda en el navegador),
+  // si toca la precarga (una vez por visita) y si llega una transición de tinta desde la página anterior
+  const fxIds = JSON.stringify(FX.map((f) => f.id));
+  const boot = `(function(d){var h=d.documentElement,q=new URLSearchParams(location.search),g=function(k,s){try{return(s||localStorage).getItem(k)}catch(e){return null}},w=function(k,v,s){try{v==null?(s||localStorage).removeItem(k):(s||localStorage).setItem(k,v)}catch(e){}},ids=${palIds},p=q.get('paleta')||g('alb-paleta');if(p&&ids.indexOf(p)>-1)h.setAttribute('data-palette',p);var m=g('alb-motion'),r=q.has('reducido')||(m?m==='reduced':matchMedia('(prefers-reduced-motion: reduce)').matches);h.className+=' js'+(r?' js-reduced':' js-motion');var all=${fxIds},f=q.get('fx'),o=null,c=' ';if(f!==null){var on=f==='todas'?all:f==='ninguna'?[]:f.toUpperCase().split(/[^A-Z0-9]+/);o=all.filter(function(x){return on.indexOf(x)<0});w('alb-fx',JSON.stringify(o))}else{try{o=JSON.parse(g('alb-fx'))}catch(e){}}if(!o||!o.join)o=${JSON.stringify(FX_OFF)};for(var i=0;i<o.length;i++)c+=' no-'+o[i];var ss=sessionStorage,k=g('alb-ink',ss);w('alb-ink',null,ss);if(!r&&o.indexOf('A06')<0&&k&&Date.now()-k.split(',')[2]<9000){c+=' ink-in';h.setAttribute('data-ink',k)}if(!r&&o.indexOf('A08')<0&&!g('alb-pre',ss)&&!k)c+=' pre-on';h.className+=c})(document)`;
   return `<!doctype html>
 <html lang="es" data-palette="${SITE.defaultPalette}">
 <head>
@@ -300,6 +334,8 @@ ${assets.vendor.map((v) => `<script defer src="${base}${v}"></script>`).join('\n
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body class="${bodyClass}">
+<div class="ink" aria-hidden="true"><i class="ink-a"></i><i class="ink-b"></i><span class="ink-mark">${mark()}</span></div>
+${preload()}
 ${header(path)}
 <main id="main">
 ${body}

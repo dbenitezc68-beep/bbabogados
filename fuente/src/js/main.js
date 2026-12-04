@@ -7,6 +7,16 @@ import { initForms } from './forms.js';
 import { initHero } from './hero.js';
 import { initSteps } from './steps.js';
 import { initPortal, initPhone } from './portal.js';
+import { initBalanza } from './balanza.js';
+import { createFx, initFxPanel } from './fx.js';
+import { initExtras } from './fx-extra.js';
+import { initInk } from './ink.js';
+import { initPreload, PRE_OPEN } from './preload.js';
+import { initGavel } from './gavel.js';
+import { initRing } from './ring.js';
+import { initConstellation } from './constellation.js';
+import { initStamps } from './stamps.js';
+import { initCorridor } from './corridor.js';
 
 // Si GSAP no llega a cargar, la página queda estática pero usable
 function gsapStub() {
@@ -17,6 +27,8 @@ function gsapStub() {
 function boot() {
   const html = document.documentElement;
   const W = window;
+  // Animaciones encendidas (el <head> ya puso las clases no-A01… según la selección guardada o el enlace)
+  const fx = createFx(DATA, html);
   const libs = !!(W.gsap && W.ScrollTrigger);
   const gsap = libs ? W.gsap : gsapStub();
   const ST = libs ? W.ScrollTrigger : null;
@@ -39,7 +51,7 @@ function boot() {
 
   // Scroll suave solo con ratón o panel táctil; en pantallas táctiles el scroll nativo ya es suave
   let lenis = null;
-  if (motion && fine && W.Lenis) {
+  if (motion && fine && W.Lenis && fx.on('E08')) {
     lenis = new W.Lenis({ lerp: 0.1, smoothWheel: true, wheelMultiplier: 0.95, allowNestedScroll: true });
     lenis.on('scroll', ST.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
@@ -65,7 +77,7 @@ function boot() {
     note.t = setTimeout(() => toast.classList.remove('on'), 4200);
   };
   const state = {};
-  const ctx = { gsap, ST, motion, fine, lenis, scrollTo, lock, unlock, note, state, DATA, html };
+  const ctx = { gsap, ST, motion, fine, lenis, scrollTo, lock, unlock, note, state, DATA, html, fx };
 
   // ---------- Hojas: cada sección se apila con su fondo redondeado ----------
   const scenes = $$('main > .scene');
@@ -75,7 +87,7 @@ function boot() {
     bg.className = 'scene-bg';
     bg.setAttribute('aria-hidden', 'true');
     s.prepend(bg);
-    if (motion) {
+    if (motion && fx.on('E09')) {
       const from = W.innerWidth < 760 ? 0.95 : 0.92;
       gsap.fromTo(bg, { scaleX: from }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: s, start: 'top bottom', end: 'top 35%', scrub: true } });
     }
@@ -146,7 +158,7 @@ function boot() {
 
   // ---------- Cursor y botones magnéticos (solo ratón) ----------
   const cursor = $('.cursor');
-  if (cursor && fine && motion) {
+  if (cursor && fine && motion && fx.on('E07')) {
     const ring = $('.cursor-ring', cursor);
     const dot = $('.cursor-dot', cursor);
     const label = $('.cursor-label', cursor);
@@ -176,7 +188,7 @@ function boot() {
     document.addEventListener('mouseleave', () => gsap.to(cursor, { autoAlpha: 0, duration: 0.3 }));
     document.addEventListener('mouseenter', () => { if (shown) gsap.to(cursor, { autoAlpha: 1, duration: 0.3 }); });
   }
-  if (fine && motion) {
+  if (fine && motion && fx.on('E07')) {
     $$('.magnetic').forEach((el) => {
       const xTo = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.45)' });
       const yTo = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.45)' });
@@ -198,7 +210,7 @@ function boot() {
     reveals.forEach((el) => io.observe(el));
   } else reveals.forEach((el) => el.classList.add('in'));
   // Titulares (h2) cuyas palabras suben al entrar; los h1 no se esconden nunca (cuentan para la carga)
-  if (motion) {
+  if (motion && fx.on('E10')) {
     $$('h2.split, .cta-final-t.split').forEach((h) => {
       const words = splitWords(h);
       gsap.set(words, { yPercent: 105 });
@@ -208,6 +220,8 @@ function boot() {
         gsap.to(words, { yPercent: 0, duration: 1.15, ease: 'expo.out', stagger: 0.035 });
       }, '0px 0px -10% 0px');
     });
+  }
+  if (motion) {
     // Elementos pequeños de la cabecera de cada página
     const ph = $('.page-hero, .pd');
     if (ph) gsap.from($$('.crumbs, .sec-k, .facts li, .tags li, .pd-tag, .buy-in', ph), { y: 22, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.05, delay: 0.1 });
@@ -217,7 +231,7 @@ function boot() {
   const man = $('[data-words]');
   if (man) {
     const words = splitPlain(man);
-    if (motion) {
+    if (motion && fx.on('E03')) {
       const tl = gsap.timeline({ scrollTrigger: { trigger: man.closest('.manifesto'), start: 'top top', end: () => '+=' + W.innerHeight * 1.4, pin: man.closest('.man-pin'), scrub: 0.6 } });
       tl.to(words, { opacity: 1, stagger: 0.1, duration: 0.3, ease: 'none' }, 0);
       words.forEach((w, i) => { if (w.classList.contains('pill')) tl.fromTo(w, { scale: 0.2, rotate: -14 }, { scale: 1, rotate: 0, duration: 0.35, ease: 'back.out(3)' }, i * 0.1); });
@@ -227,7 +241,7 @@ function boot() {
 
   // ---------- Cinta de materias: avanza sola y acelera con el scroll ----------
   const mq = $('.mq-track');
-  if (mq && motion) {
+  if (mq && motion && fx.on('E06')) {
     const tw = gsap.to(mq, { xPercent: -50, repeat: -1, ease: 'none', duration: 38 });
     tw.pause();
     onVisible(mq, (v) => (v ? tw.play() : tw.pause()));
@@ -236,7 +250,7 @@ function boot() {
 
   // ---------- Cifras que ruedan ----------
   $$('[data-odo]').forEach((el) => {
-    if (!motion) return;
+    if (!motion || !fx.on('E05')) return;
     const target = String(el.dataset.odo);
     el.textContent = '';
     el.setAttribute('aria-label', target);
@@ -257,7 +271,7 @@ function boot() {
 
   // ---------- Palabra gigante del pie ----------
   const fw = $$('.foot-word span');
-  if (fw.length && motion) gsap.fromTo(fw, { yPercent: 100 }, { yPercent: 0, ease: 'none', stagger: 0.04, scrollTrigger: { trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: 0.8 } });
+  if (fw.length && motion && fx.on('E11')) gsap.fromTo(fw, { yPercent: 100 }, { yPercent: 0, ease: 'none', stagger: 0.04, scrollTrigger: { trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: 0.8 } });
 
   // ---------- Preguntas: apertura suave ----------
   $$('.faq-item').forEach((d) => {
@@ -304,6 +318,11 @@ function boot() {
 
   // ---------- Módulos ----------
   safe('las paletas', () => initPalette(ctx));
+  safe('el catálogo de animaciones', () => initFxPanel(ctx));
+  // Con precarga, la entrada de la portada espera a que se abra la cortina
+  ctx.introDelay = motion && html.classList.contains('pre-on') ? PRE_OPEN : 0;
+  safe('la precarga', () => initPreload(ctx));
+  safe('la transición de tinta', () => initInk(ctx));
   safe('el buscador', () => initFinder(ctx));
   safe('la tienda', () => initShop(ctx));
   safe('los formularios', () => initForms(ctx));
@@ -311,6 +330,13 @@ function boot() {
   safe('los pasos', () => initSteps(ctx));
   safe('el teléfono', () => initPhone(ctx));
   safe('el área privada', () => initPortal(ctx));
+  safe('la balanza', () => initBalanza(ctx));
+  safe('los efectos del catálogo', () => initExtras(ctx));
+  safe('el mazo', () => initGavel(ctx));
+  safe('el anillo de casos', () => initRing(ctx));
+  safe('la constelación', () => initConstellation(ctx));
+  safe('los sellos', () => initStamps(ctx));
+  safe('el pasillo de fases', () => initCorridor(ctx));
 
   // Destino de la dirección (#…) una vez montado todo
   const go = () => {

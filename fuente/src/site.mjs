@@ -267,3 +267,37 @@ export const NAV = [
   ['despacho.html', 'El despacho', '30 años de trato directo'],
   ['contacto.html', 'Contacto', 'Escríbanos antes de solicitar'],
 ];
+
+// ---------- Animaciones (catálogo para elegir) ----------
+// Cada efecto lleva un código. En las vistas previas hay un panel «Animaciones» (junto al de paletas) para encender y
+// apagar cada uno, probarlo y copiar un enlace con la selección (?fx=A01.A03…). Lo que se apague por defecto para
+// todos los visitantes se pone en FX_OFF. A = nuevas, E = las que ya tenía la web.
+export const FX = [
+  { id: 'A01', group: 'nuevas', name: 'Balanza 3D que se equilibra', where: 'Portada', href: 'index.html#balanza', desc: 'En el plato, «Su problema». Al bajar caen los pesos del despacho hasta equilibrarla, con chispas al final. 3D propio y cámara que sigue al ratón.' },
+  { id: 'A02', group: 'nuevas', name: 'Anillo 3D de casos', where: 'Portada', href: 'index.html#casos', desc: 'Los 16 casos más frecuentes giran en un anillo que se arrastra con inercia y se encaja solo. Cada tarjeta lleva a su consulta.' },
+  { id: 'A03', group: 'nuevas', name: 'Tarjetas holográficas', where: 'Tienda', href: 'consultas.html#catalogo', desc: 'Las fichas de consulta se inclinan hacia el ratón con reflejo de luz, brillo tornasolado y un borde de luz que gira.' },
+  { id: 'A04', group: 'nuevas', name: 'Titulares que respiran', where: 'Toda la web', href: 'index.html#catalogo', desc: 'Las letras de los titulares ganan grosor y se ondulan con la velocidad del scroll (tipografía variable).' },
+  { id: 'A05', group: 'nuevas', name: 'Rótulos que se descifran', where: 'Toda la web', href: 'index.html#catalogo', desc: 'Los rótulos pequeños aparecen descifrándose letra a letra, como en un terminal.' },
+  { id: 'A06', group: 'nuevas', name: 'Transición de tinta', where: 'Al cambiar de página', href: 'consultas.html', desc: 'Al pulsar un enlace, una ola de tinta cubre la pantalla desde el punto pulsado y se retira en la página siguiente.' },
+  { id: 'A07', group: 'nuevas', name: 'Mazo 3D al enviar', where: 'Solicitud y contacto', try: 'gavel', desc: 'Al enviar la solicitud, un mazo en 3D golpea su base con onda expansiva y chispas: «Solicitud recibida».' },
+  { id: 'A08', group: 'nuevas', name: 'Precarga con sello', where: 'Primera visita', try: 'preload', desc: 'Una vez por visita: se dibuja la marca, cuenta hasta 100 y un sello estampa la entrada antes de abrir la web.' },
+  { id: 'A09', group: 'nuevas', name: 'Constelación de la balanza', where: 'Final de la portada', href: 'index.html#ctaFinalT', desc: 'Cientos de partículas forman una balanza que se deshace al pasar el ratón o el dedo y se vuelve a montar.' },
+  { id: 'A10', group: 'nuevas', name: 'Sellos con física', where: 'Portada · El despacho', href: 'index.html#despacho', desc: 'Sellos de garantía que caen, ruedan y chocan; se pueden coger y lanzar con el ratón o el dedo.' },
+  { id: 'A11', group: 'nuevas', name: 'Telón del pie', where: 'Toda la web', href: 'contacto.html', desc: 'Al llegar al final, la página se levanta como un telón y descubre el pie, que ya estaba debajo.' },
+  { id: 'A12', group: 'nuevas', name: 'Pasillo 3D de fases', where: 'Área de cliente', href: 'area-cliente.html#fases', desc: 'Las 7 fases de la consulta como paneles en un pasillo 3D que se recorre con el scroll.' },
+  { id: 'E01', group: 'web', name: 'Fondo de seda en WebGL', where: 'Portada', href: 'index.html', desc: 'El fondo de la entrada ondula como seda con los colores de la paleta y sigue al ratón.' },
+  { id: 'E02', group: 'web', name: 'Escenario 3D de la entrada', where: 'Portada', href: 'index.html', desc: 'La esfera de 2 horas y las fichas flotantes se inclinan con el ratón y se separan al bajar.' },
+  { id: 'E03', group: 'web', name: 'Manifiesto palabra a palabra', where: 'Portada', href: 'index.html#por-que', desc: 'La sección se fija y sus palabras se iluminan una a una con el scroll.' },
+  { id: 'E04', group: 'web', name: 'Carril horizontal de pasos', where: 'Portada y Consultas', href: 'index.html#pasos', desc: 'Los 8 pasos pasan en horizontal mientras la sección queda fijada (en pantallas anchas).' },
+  { id: 'E05', group: 'web', name: 'Cifras que ruedan', where: 'Toda la web', href: 'index.html#despacho', desc: 'Los números (años, horas, precio) ruedan como un cuentakilómetros al aparecer.' },
+  { id: 'E06', group: 'web', name: 'Cinta de materias', where: 'Portada', href: 'index.html', desc: 'La cinta de materias avanza sola y acelera con la velocidad del scroll.' },
+  { id: 'E07', group: 'web', name: 'Cursor propio y botones imán', where: 'Toda la web (ratón)', href: 'index.html', desc: 'Cursor con aro y etiquetas («Ver ficha») y botones que se dejan atraer por el ratón.' },
+  { id: 'E08', group: 'web', name: 'Scroll suave', where: 'Toda la web (ratón)', href: 'index.html', desc: 'La rueda del ratón desplaza con inercia suave (Lenis). En el móvil ya es nativo.' },
+  { id: 'E09', group: 'web', name: 'Hojas que se ensanchan', where: 'Toda la web', href: 'index.html#catalogo', desc: 'Cada sección entra como una hoja redondeada que se ensancha hasta ocupar el ancho.' },
+  { id: 'E10', group: 'web', name: 'Titulares palabra a palabra', where: 'Toda la web', href: 'index.html#catalogo', desc: 'Las palabras de los titulares suben desde abajo al aparecer.' },
+  { id: 'E11', group: 'web', name: 'Palabra gigante del pie', where: 'Toda la web', href: 'contacto.html', desc: '«albogred» sube letra a letra al llegar al pie.' },
+  { id: 'E12', group: 'web', name: 'Cambio de paleta en círculo', where: 'Panel de paletas', href: 'index.html', desc: 'La paleta nueva se abre como un círculo desde el botón pulsado.' },
+  { id: 'E13', group: 'web', name: 'Filtro animado de la tienda', where: 'Consultas', href: 'consultas.html#catalogo', desc: 'Al filtrar, las fichas se recolocan deslizándose a su nuevo sitio.' },
+];
+// Apagadas por defecto para todos (se rellena cuando el despacho elija; el panel puede encenderlas igualmente)
+export const FX_OFF = [];

@@ -11,7 +11,7 @@ esta carpeta: no se edita a mano, se cambia aquí y se vuelve a construir. Verce
 | `src/site.mjs` | Todos los datos: precio, IVA, correo, horario, consultas, pasos, preguntas, reseñas y paletas. Si cambia un dato, se cambia aquí. |
 | `src/layout.mjs` | Piezas comunes: cabecera, pie, cesta y solicitud en 4 pasos, buscador de casos, selector de paletas, iconos y el SEO de cada página (títulos, descripciones, canónicas, Open Graph y datos estructurados). |
 | `src/pages/*.mjs` | El contenido de cada página: portada, tienda y fichas, área de cliente, páginas del despacho y legales. |
-| `src/js/*.js` | El comportamiento: animaciones, tienda, formularios, área de cliente, buscador, pasos y paletas. |
+| `src/js/*.js` | El comportamiento: animaciones (con un motor 3D propio y ligero en `gl3d.js`), tienda, formularios, área de cliente, buscador, pasos y paletas. |
 | `src/styles.css` | Los estilos. Los colores salen de las paletas de `site.mjs`. |
 | `tools/build.mjs` | Construye la web: páginas, estilos, JavaScript, fuentes, sitemap, robots y manifiesto. |
 | `tools/smoke.mjs`, `tools/interact.mjs` | Pruebas automáticas con un navegador real. |
@@ -49,6 +49,20 @@ Las pruebas no envían nada fuera del ordenador: el envío de formularios se sim
 - En albogred.com el selector está oculto. Se enciende en un navegador abriendo la web con `?paletas` y se apaga con
   `?paletas=0`.
 - Para dejar una fija: cambiar `defaultPalette` en `src/site.mjs`, y después `npm run build` y `npm run icons`.
+
+## Animaciones
+
+Cada efecto tiene un código: de A01 a A12 son los nuevos y de E01 a E13 los que ya tenía la web. La lista, con
+dónde se ve cada uno, está en `FX` de `src/site.mjs`.
+
+- Donde aparece el botón **Paleta** aparece también **Animaciones**: un interruptor por efecto, **Ver** o **Probar**
+  para ir a donde está, y **Aplicar** para recargar la página con la selección, que se guarda en ese navegador.
+- **Copiar selección** da un enlace con las que quedan encendidas (`?paleta=toga&fx=A01.A02.E03&paletas=1`).
+  `?fx=todas` y `?fx=ninguna` las encienden o apagan todas.
+- Para dejar la selección definitiva: poner en `FX_OFF` de `src/site.mjs` los códigos que se apagan y reconstruir.
+  Ahora está vacía, así que están todas encendidas.
+- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna. Sin JavaScript el contenido sigue a la
+  vista: el anillo de casos es una fila de tarjetas, los sellos una fila y el pasillo de fases una rejilla.
 
 ## Formularios
 

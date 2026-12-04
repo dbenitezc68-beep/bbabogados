@@ -138,6 +138,7 @@ export function initShop(ctx) {
 
     const finish = (res) => {
       const sent = res.mode === 'sent';
+      document.dispatchEvent(new CustomEvent('alb:sent', { detail: { kind: 'Solicitud', sent } }));
       $('[data-done-word]', done).textContent = sent ? 'enviada' : 'preparada';
       $('[data-done-ref]', done).textContent = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date());
       $('[data-done-title]', done).textContent = sent ? 'Solicitud enviada.' : 'Su solicitud está lista.';
@@ -286,7 +287,7 @@ export function initShop(ctx) {
   const apply = (q, animate = true) => {
     const res = q.trim() ? matchCases(q, DATA.services) : [];
     const ids = res.map((r) => r.s.id);
-    const st = animate && motion && Flip ? Flip.getState(cards) : null;
+    const st = animate && motion && Flip && (!ctx.fx || ctx.fx.on('E13')) ? Flip.getState(cards) : null;
     const seq = ids.length ? ids.map((id) => cards.find((c) => c.dataset.svc === id)) : order;
     seq.forEach((c) => grid.appendChild(c));
     cards.forEach((c) => {

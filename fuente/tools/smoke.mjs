@@ -46,7 +46,7 @@ for (const c of CASES) {
         dupIds: (() => { const seen = {}; const d = []; document.querySelectorAll('[id]').forEach((e) => { if (seen[e.id]) d.push(e.id); seen[e.id] = 1; }); return d; })(),
         // Cajas que se salen por la derecha (el body recorta, así que scrollWidth no lo enseña)
         wide: [...document.querySelectorAll('main *, .hdr *, .foot *')].filter((e) => {
-          if (e.closest('.marquee, .hero-stage, .foot-word, .crm, .phone, .sr-only, [hidden], .hp, .mq-track, .steps-track')) return false;
+          if (e.closest('.marquee, .hero-stage, .foot-word, .crm, .phone, .sr-only, [hidden], .hp, .mq-track, .steps-track, .ring-list, .corr-stage')) return false; // filas con scroll propio o escenas 3D recortadas
           const r = e.getBoundingClientRect();
           return r.width > 0 && r.right > vw + 1 && getComputedStyle(e).position !== 'fixed';
         }).slice(0, 4).map((e) => e.tagName.toLowerCase() + '.' + [...e.classList].join('.') + ' →' + Math.round(e.getBoundingClientRect().right)),

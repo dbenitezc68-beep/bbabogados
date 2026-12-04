@@ -135,7 +135,7 @@ export function initHero(ctx) {
 
   // ---------- Fondo WebGL ----------
   let gl = null;
-  if (motion) {
+  if (motion && (!ctx.fx || ctx.fx.on('E01'))) {
     const canvas = $('.hero-gl', hero);
     try { gl = canvas ? silk(canvas, hero, ctx) : null; } catch (e) { gl = null; }
   }
@@ -159,17 +159,18 @@ export function initHero(ctx) {
   if (arc) {
     arc._intro = true;
     const o = { p: 0 };
-    gsap.to(o, { p: total / total, duration: 1.8, ease: 'expo.inOut', delay: 0.25, onUpdate: () => arc.style.setProperty('--p', o.p.toFixed(4)), onComplete: () => { arc._intro = false; tick(); } });
+    gsap.to(o, { p: total / total, duration: 1.8, ease: 'expo.inOut', delay: 0.25 + (ctx.introDelay || 0), onUpdate: () => arc.style.setProperty('--p', o.p.toFixed(4)), onComplete: () => { arc._intro = false; tick(); } });
   }
   if (dial) {
     // El centrado de la esfera va en porcentaje para que siga centrada si cambia el tamaño de la ventana
     gsap.set(dial, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
-    gsap.from(dial, { scale: 0.7, rotation: -40, autoAlpha: 0, duration: 1.6, ease: 'expo.out', delay: 0.1 });
+    gsap.from(dial, { scale: 0.7, rotation: -40, autoAlpha: 0, duration: 1.6, ease: 'expo.out', delay: 0.1 + (ctx.introDelay || 0) });
   }
-  if (cards.length) gsap.from(cards, { autoAlpha: 0, y: 90, z: -260, rotationX: 24, duration: 1.5, ease: 'expo.out', stagger: 0.11, delay: 0.3 });
+  if (cards.length) gsap.from(cards, { autoAlpha: 0, y: 90, z: -260, rotationX: 24, duration: 1.5, ease: 'expo.out', stagger: 0.11, delay: 0.3 + (ctx.introDelay || 0) });
 
   // ---------- El escenario sigue al ratón ----------
-  if (fine && stage) {
+  const e02 = !ctx.fx || ctx.fx.on('E02');
+  if (fine && stage && e02) {
     const rx = gsap.quickTo(rig, 'rotationX', { duration: 1.1, ease: 'power3' });
     const ry = gsap.quickTo(rig, 'rotationY', { duration: 1.1, ease: 'power3' });
     hero.addEventListener('pointermove', (e) => {
@@ -183,7 +184,7 @@ export function initHero(ctx) {
   }
 
   // ---------- Al bajar, las fichas se abren y el escenario se aleja ----------
-  if (ST && stage) {
+  if (ST && stage && e02) {
     const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.7 } });
     tl.to(rig, { yPercent: -12, scale: 0.94, ease: 'none' }, 0);
     const spread = [[-70, -40, -8], [80, -10, 10], [-50, 60, 6], [60, -70, -12]];

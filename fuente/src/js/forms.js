@@ -94,6 +94,7 @@ export function initForms(ctx) {
       Array.from(form.children).forEach((c) => { if (!c.classList.contains('form-done')) { c.dataset.wasHidden = c.hidden ? '1' : ''; c.hidden = true; } });
       form.appendChild(done);
       done.focus({ preventScroll: false });
+      document.dispatchEvent(new CustomEvent('alb:sent', { detail: { kind, sent } }));
       $('[data-form-again]', done).addEventListener('click', () => {
         if (sent) form.reset();
         done.remove();

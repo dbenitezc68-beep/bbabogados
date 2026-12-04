@@ -17,6 +17,18 @@ const ticks = () => {
 
 export const stepIcon = ['user', 'doc', 'check', 'chat', 'lock', 'card', 'doc', 'invoice'];
 
+// A10 · Sellos con física (sin el efecto, una fila de sellos quietos). Decorativos: lo que dicen ya está en la página
+const STAMPS = [
+  { big: `${SITE.price} €`, small: '+ IVA', ring: 'PRECIO CERRADO · SIN SORPRESAS · ', tone: 'a', d: 150 },
+  { big: '2 h', small: 'de chat', ring: 'RESPUESTA EN HORAS · CHAT CON SU ABOGADO · ', tone: 'b', d: 132 },
+  { big: icon('doc'), small: 'por escrito', ring: 'INFORME EN SU ÁREA PRIVADA · ', tone: 'i', d: 124 },
+  { big: `${SITE.years}`, small: 'años', ring: 'DESPACHO GENERALISTA · TRATO DIRECTO · ', tone: 'a', d: 138 },
+  { big: icon('lock'), small: 'secreto', ring: 'SECRETO PROFESIONAL · DESDE EL PRIMER CONTACTO · ', tone: 'b', d: 128 },
+  { big: '0 €', small: 'si no se acepta', ring: 'SOLO PAGA SI ACEPTAMOS SU CONSULTA · ', tone: 'i', d: 142 },
+  { big: '100 %', small: 'en línea', ring: 'SIN CITAS · SIN DESPLAZAMIENTOS · ', tone: 'a', d: 120 },
+];
+const stampsTray = () => `<div class="stamps" data-stamps aria-hidden="true">${STAMPS.map((s, i) => `<span class="stamp-ph tone-${s.tone}" style="--d:${s.d}px;--r:${[-8, 6, -4, 9, -10, 4, -6][i]}deg"><svg viewBox="0 0 120 120"><defs><path id="stR${i}" d="M60 60m-47 0a47 47 0 1 1 94 0a47 47 0 1 1-94 0"/></defs><circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="60" cy="60" r="38.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3"/><text font-size="8.6" letter-spacing="1.1" fill="currentColor" textLength="290"><textPath href="#stR${i}">${s.ring}</textPath></text></svg><b>${s.big}</b><small class="mono">${s.small}</small></span>`).join('')}<p class="stamps-hint mono">Cójalos y láncelos</p></div>`;
+
 export const stepsTrack = (id = 'pasos', anchors = false) => `<section class="steps scene" data-scene="paper" id="${id}" aria-labelledby="${id}T">
   <div class="steps-pin">
     <div class="wrap steps-head">
@@ -122,6 +134,28 @@ export function home() {
   <div class="wrap man-foot"><a class="btn btn-line" href="consultas.html#opciones">Ver todas las consultas${icon('arrow')}</a></div>
 </section>
 
+<section class="scale scene" data-scene="night" id="balanza" aria-labelledby="scaleT">
+  <div class="scale-pin">
+    <canvas class="scale-gl" aria-hidden="true"></canvas>
+    <div class="scale-tags" aria-hidden="true">${['Su problema', 'Estudio', 'Chat 2 h', 'Informe', 'Siguientes pasos'].map((t, i) => `<span class="scale-tag mono${i ? '' : ' is-b'}" data-tag="${i}">${t}</span>`).join('')}<i class="scale-ring"></i></div>
+    <div class="wrap scale-ui">
+      <div class="scale-top">
+        <p class="eyebrow mono"><span class="dot"></span>Su caso, en la balanza</p>
+        <h2 class="h2 scale-t" id="scaleT">Usted pone el problema. <em>Nosotros, el peso que lo equilibra.</em></h2>
+      </div>
+      <div class="scale-bottom">
+        <ol class="scale-weights mono">
+          <li><b>01</b>Estudio de su caso</li>
+          <li><b>02</b>2 h de chat con el letrado</li>
+          <li><b>03</b>Informe por escrito</li>
+          <li><b>04</b>Siguientes pasos</li>
+        </ol>
+        <div class="scale-meter"><span class="mono">Equilibrio</span><b data-scale-pct>100 %</b><p class="scale-done">Su caso, resuelto por escrito.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 ${stepsTrack('pasos')}
 
 <section class="portal scene" data-scene="night" id="area-privada" aria-labelledby="portalT">
@@ -173,9 +207,22 @@ ${stepsTrack('pasos')}
       <div class="stat reveal-up" style="--i:2"><dt class="mono">Horas para el informe</dt><dd><span class="odo mono" data-odo="2">2</span><small>h</small></dd></div>
       <div class="stat reveal-up" style="--i:3"><dt class="mono">Horas para descargar</dt><dd><span class="odo mono" data-odo="96">96</span><small>h</small></dd></div>
     </dl>
+    ${stampsTray()}
     <div class="princ-grid">${PRINCIPLES.map((p, i) => `<article class="princ reveal-up" style="--i:${i}"><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></article>`).join('')}</div>
     <a class="link link-arrow" href="despacho.html">Conocer el despacho${icon('arrow')}</a>
   </div>
+</section>
+
+<section class="ring scene" data-scene="night" id="casos" aria-labelledby="ringT">
+  <div class="wrap ring-head">
+    <p class="sec-k mono">Casos frecuentes · ${SERVICES.reduce((n, s) => n + s.cases.length, 0)}</p>
+    <h2 class="h2 split" id="ringT">¿Se reconoce en alguno? <em>Gire el anillo y elija.</em></h2>
+    <p class="lede">Lo que más nos llega cada semana. Todos se resuelven con una consulta de ${SITE.price} € + IVA y un informe por escrito.</p>
+  </div>
+  <div class="ring-stage" data-ring>
+    <ul class="ring-list">${SERVICES.flatMap((s) => s.cases.map(([t, d]) => ({ s, t, d }))).map(({ s, t, d }, i) => `<li class="ring-card" style="--k:${i}"><a href="${s.slug}" data-cursor="Ver consulta"><span class="ring-top"><span class="ring-ic">${icon(s.icon)}</span><span class="mono">${s.code} · ${esc(s.short.split(/,| y /)[0])}</span></span><b>${esc(t)}</b><small>${esc(d)}</small><span class="ring-go mono">Consulta de ${esc(s.short.split(/,| y /)[0].toLowerCase())} · ${SITE.price} €${icon('arrow')}</span></a></li>`).join('')}</ul>
+  </div>
+  <p class="ring-hint mono" aria-hidden="true"><span>Arrastre para girar</span><span>Pulse una tarjeta para ver su consulta</span></p>
 </section>
 
 <section class="reviews scene" data-scene="paper" id="opiniones" aria-labelledby="revT">

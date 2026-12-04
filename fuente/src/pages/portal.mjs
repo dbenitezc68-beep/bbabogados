@@ -2,7 +2,7 @@
 // La lógica real (códigos de un solo uso, chat, documentos, pagos, informes y facturas) es la aplicación a medida
 // de la fase siguiente. Mientras tanto, estas páginas conservan la entrada y enseñan cómo será la experiencia en
 // modo demostración: no envían ni guardan nada fuera del navegador.
-import { SITE, PHASES, SCOPE, SERVICES, PRICE } from '../site.mjs';
+import { SITE, PHASES, STEPS, SCOPE, SERVICES, PRICE } from '../site.mjs';
 import { esc, icon, mark, crumbs, crumbsLd } from '../layout.mjs';
 
 const demoFlag = `<p class="demo-flag mono" role="note">${icon('bolt')}<span>Vista de demostración. El acceso real se conectará con la aplicación del despacho; aquí no se envía ni se guarda nada.</span></p>`;
@@ -22,6 +22,21 @@ const login = (who) => `
     <p class="small mono" data-portal-hint>Demostración: sirve cualquier código de 6 cifras.</p>
     <div class="app-a"><button type="submit" class="btn btn-cta">Entrar${icon('arrow')}</button><button type="button" class="link" data-portal-back>Cambiar de email</button></div>
   </form>`;
+
+// Las siete fases en tarjetas. Con el efecto A12 se convierten en un pasillo 3D que se recorre con el scroll
+const corridor = () => `
+<section class="corr scene" data-scene="night" id="fases" aria-labelledby="fasesT">
+  <div class="corr-stage" data-corr>
+    <div class="wrap corr-head">
+      <p class="sec-k mono">Su consulta, fase por fase</p>
+      <h2 class="h2" id="fasesT">De la solicitud a la factura, en siete fases.</h2>
+    </div>
+    <div class="corr-view">
+      <ol class="corr-list wrap">${STEPS.slice(1).map((st, i) => `<li class="corr-p"><p class="corr-n">${String(i + 1).padStart(2, '0')}</p><p class="corr-tag mono">${esc(st.tag)}</p><h3 class="corr-t">${esc(st.name)}</h3><p class="corr-d">${esc(st.text)}</p></li>`).join('')}</ol>
+    </div>
+    <p class="corr-hud mono" aria-hidden="true"><span data-corr-n>01</span><i><b data-corr-bar></b></i><span>${String(STEPS.length - 1).padStart(2, '0')}</span></p>
+  </div>
+</section>`;
 
 export function areaCliente() {
   const s = SERVICES[2];
@@ -79,7 +94,7 @@ export function areaCliente() {
       <div class="scope"><p class="scope-h mono">${icon('scale')}Antes de empezar</p><ul>${SCOPE.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>
     </aside>
   </div>
-</section>
+</section>${corridor()}
 <section class="encargo scene" data-scene="paper" id="encargo" aria-labelledby="encT">
   <div class="wrap encargo-grid">
     <div><p class="sec-k mono">Contratación del asunto</p><h2 class="h2 split" id="encT">¿Quiere que llevemos su asunto?</h2><p class="lede">Preparamos la hoja de encargo en PDF para que la firme. Hasta su firma, ni la plataforma ni el despacho asumen los plazos del asunto: vigílelos o avísenos de los que corren.</p></div>
