@@ -990,9 +990,6 @@ html.no-E03 .man-t .mw { opacity: 1; }
 .svc.is-holo:hover .holo::after { animation: holoSpin 3.4s linear infinite; }
 @keyframes holoSpin { to { --ang: 360deg; } }
 
-/* ===== A04 · Titulares que respiran (ola de grosor con la velocidad del scroll) =====
-   El grosor sube en escalones de 30: así el navegador reutiliza unas pocas variantes de cada letra en vez de crear una nueva por fotograma */
-html.fx-breathe main :is(.h2, .man-t, .cta-final-t) .ch { font-weight: calc(var(--w, 430) + round(var(--v, 0) * 210 * (.5 + .5 * sin(var(--i, 0) * .62rad - var(--t, 0) * 1rad)), 30)); }
 
 /* ===== A06 · Transición de tinta entre páginas ===== */
 .ink { position: fixed; inset: 0; z-index: 900; pointer-events: none; visibility: hidden; }

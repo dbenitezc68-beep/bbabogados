@@ -14,6 +14,31 @@ export const session = {
   del: (k) => store.del(k, sessionStorage),
 };
 
+// Tamaño en CSS de un elemento sin leerlo en cada fotograma: se mide al empezar y luego lo avisa ResizeObserver.
+// Leer clientWidth en cada fotograma obliga al navegador a recalcular la maquetación si algo ha cambiado en la página.
+export function cssSize(el, onChange) {
+  const box = { w: el.clientWidth, h: el.clientHeight };
+  const set = (w, h) => { if (w === box.w && h === box.h) return; box.w = w; box.h = h; if (onChange) onChange(box); };
+  if ('ResizeObserver' in window) new ResizeObserver((es) => { const r = es[es.length - 1].contentRect; set(r.width, r.height); }).observe(el);
+  else addEventListener('resize', () => set(el.clientWidth, el.clientHeight), { passive: true });
+  return box;
+}
+
+// Posición del puntero dentro de un elemento (0…1, más su ancho y alto) sin medir su caja en cada movimiento: se mide
+// al entrar el puntero y otra vez solo si desde entonces ha habido scroll (de la página o de un panel) o cambio de ventana
+let epoch = 0;
+const bump = () => { epoch++; };
+addEventListener('resize', bump, { passive: true });
+document.addEventListener('scroll', bump, { passive: true, capture: true });
+export function pointerIn(el) {
+  let r = null;
+  el.addEventListener('pointerenter', () => { r = null; }, { passive: true });
+  return (e) => {
+    if (!r || r.e !== epoch) { const b = el.getBoundingClientRect(); r = { x: b.left, y: b.top, w: b.width || 1, h: b.height || 1, e: epoch }; }
+    return [(e.clientX - r.x) / r.w, (e.clientY - r.y) / r.h, r.w, r.h];
+  };
+}
+
 // Avisa cuando un elemento entra o sale de pantalla
 export function onVisible(el, cb, rootMargin = '80px') {
   if (!el) return null;

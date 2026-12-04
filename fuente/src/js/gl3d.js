@@ -1,5 +1,6 @@
 // Mini motor WebGL2 para escenas 3D pequeñas, sin librerías (como la pesa y la barra de la muestra de Ímpetu):
 // matrices, mallas por revolución, cajas, un sombreado metálico de estudio, sombras suaves en el suelo y chispas.
+import { cssSize } from './util.js';
 
 // ---------- Matrices 4 × 4 (por columnas, como las espera WebGL) ----------
 export const m4 = {
@@ -177,30 +178,65 @@ precision highp float;
 in float vL; uniform vec3 uCol; out vec4 o;
 void main(){ vec2 d = gl_PointCoord - .5; float a = smoothstep(.5, 0., length(d)) * vL; o = vec4(pow(uCol, vec3(1. / 2.2)) * a, a * .2); }`;
 
-function program(gl, vs, fs) {
-  const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+// Compilar y enlazar no bloquea; lo que bloquea es preguntar si ha terminado. Por eso se separa en dos pasos: se
+// lanza la compilación y se pregunta cuando la tarjeta ya ha acabado (sin congelar la página mientras tanto).
+function startProgram(gl, vs, fs) {
+  const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
   const pr = gl.createProgram();
-  gl.attachShader(pr, mk(gl.VERTEX_SHADER, vs));
-  gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, fs));
+  const v = mk(gl.VERTEX_SHADER, vs);
+  const f = mk(gl.FRAGMENT_SHADER, fs);
+  gl.attachShader(pr, v);
+  gl.attachShader(pr, f);
   gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  return { pr, v, f };
+}
+function finishProgram(gl, { pr, v, f }) {
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || gl.getShaderInfoLog(v) || gl.getShaderInfoLog(f));
   const u = {};
   const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(pr, i).name.replace('[0]', ''); u[name] = gl.getUniformLocation(pr, name); }
   return { pr, u };
+}
+// Espera (fotograma a fotograma) a que la tarjeta termine de compilar; con KHR_parallel_shader_compile se sabe sin
+// bloquear y, sin él, se dan unos fotogramas de margen antes de preguntar
+export function whenCompiled(gl, progs, done) {
+  const ext = gl.getExtension('KHR_parallel_shader_compile');
+  let frames = 0;
+  const check = () => {
+    frames++;
+    const ready = ext ? progs.every((p) => gl.getProgramParameter(p.pr, ext.COMPLETION_STATUS_KHR)) : frames > 3;
+    if (ready || frames > 180 || gl.isContextLost()) done();
+    else requestAnimationFrame(check);
+  };
+  requestAnimationFrame(check);
 }
 
 // sRGB «#RRGGBB» → lineal
 export const lin = (hex) => { const h = String(hex).trim().replace('#', ''); return [0, 2, 4].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)); };
 
 // ---------- Escena ----------
+const SOURCES = [[VS, FS], [VS_FLOOR, FS_FLOOR], [VS_PTS, FS_PTS]];
+const context = (canvas) => canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+
 // maxDpr limita la resolución (menos píxeles que sombrear = más fluidez en pantallas de alta densidad)
-export function createRenderer(canvas, { maxDpr = 1.75 } = {}) {
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+export function createRenderer(canvas, opts) {
+  const gl = context(canvas);
   if (!gl) return null;
-  const P = program(gl, VS, FS);
-  const PF = program(gl, VS_FLOOR, FS_FLOOR);
-  const PP = program(gl, VS_PTS, FS_PTS);
+  return assemble(gl, canvas, SOURCES.map(([v, f]) => finishProgram(gl, startProgram(gl, v, f))), opts);
+}
+// Igual, pero sin congelar la página mientras se compilan los sombreadores: llama a done(renderer) o done(null)
+export function createRendererLater(canvas, opts, done) {
+  const gl = context(canvas);
+  if (!gl) { done(null); return; }
+  const progs = SOURCES.map(([v, f]) => startProgram(gl, v, f));
+  whenCompiled(gl, progs, () => {
+    let R = null;
+    try { R = gl.isContextLost() ? null : assemble(gl, canvas, progs.map((p) => finishProgram(gl, p)), opts); } catch (e) { R = null; }
+    done(R);
+  });
+}
+
+function assemble(gl, canvas, [P, PF, PP], { maxDpr = 1.75 } = {}) {
   gl.enable(gl.DEPTH_TEST);
   gl.enable(gl.CULL_FACE);
 
@@ -271,10 +307,11 @@ export function createRenderer(canvas, { maxDpr = 1.75 } = {}) {
   let W = 1, H = 1;
   let q = 1; // calidad (0,5…1): la baja quien dibuja si el equipo no llega a 60 fotogramas por segundo
   const quality = (k) => { q = Math.max(0.5, Math.min(1, k)); };
+  const box = cssSize(canvas); // tamaño en CSS, sin medirlo en cada fotograma
   const size = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr) * q;
-    const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-    const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    const w = Math.max(1, Math.round(box.w * dpr));
+    const h = Math.max(1, Math.round(box.h * dpr));
     if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; }
     gl.viewport(0, 0, W, H);
     return [W, H];
@@ -336,5 +373,5 @@ export function createRenderer(canvas, { maxDpr = 1.75 } = {}) {
     gl.bindVertexArray(null);
   };
 
-  return { gl, mesh, size, draw, burst, quality, lost: () => gl.isContextLost() };
+  return { gl, mesh, size, css: () => [box.w, box.h], draw, burst, quality, lost: () => gl.isContextLost() };
 }

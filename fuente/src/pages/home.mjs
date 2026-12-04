@@ -3,10 +3,11 @@ import { SITE, SERVICES, STEPS, FEATURES, FAQ, REVIEWS, PRINCIPLES, PRICE } from
 import { esc, icon, mark, serviceCard, faqList, finalCta, faqLd, serviceLd } from '../layout.mjs';
 
 // Balanza de la portada en SVG: es lo que se ve sin JavaScript, sin WebGL o con la animación A01 apagada.
-// Misma figura que la 3D ya en equilibrio: «Su problema» en un plato y los cuatro pesos del despacho en el otro.
+// Misma figura que la 3D ya en equilibrio: «Su problema» en un plato y, en el otro, los cuatro pesos del despacho
+// (dos delante y dos detrás, todos dentro del plato).
 const heroScale = () => {
   const weight = (x, y, k, cls) => `<g class="${cls}" transform="translate(${x} ${y}) scale(${k})"><path d="M-25 0 -23 -22Q-22 -27 -16 -28H16Q22 -27 23 -22L25 0Z"/><path d="M-9 -28Q-10 -36 -5 -38H5Q10 -36 9 -28Z"/><circle cy="-41" r="5"/></g>`;
-  const pan = (x) => `<path class="hs-rod" d="M${x} 126 ${x - 50} 300M${x} 126 ${x + 50} 300M${x} 126 ${x} 296"/><path class="hs-pan" d="M${x - 58} 300Q${x} 342 ${x + 58} 300Z"/><circle class="hs-metal" cx="${x}" cy="122" r="8"/>`;
+  const pan = (x) => `<path class="hs-rod" d="M${x} 126 ${x - 60} 300M${x} 126 ${x + 60} 300M${x} 126 ${x} 294"/><path class="hs-pan" d="M${x - 66} 300Q${x} 340 ${x + 66} 300Z"/><circle class="hs-metal" cx="${x}" cy="122" r="8"/>`;
   return `<svg class="hero-scale" viewBox="0 0 600 520" aria-hidden="true" focusable="false">
     <defs><radialGradient id="hsHalo"><stop offset="0" stop-color="var(--accent)" stop-opacity=".42"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="300" cy="462" rx="250" ry="40" fill="url(#hsHalo)"/>
@@ -16,8 +17,8 @@ const heroScale = () => {
     <path class="hs-metal" d="M96 119 300 113 504 119v6L300 131 96 125Z"/>
     <circle class="hs-acc" cx="300" cy="122" r="11"/>
     ${pan(100)}${pan(500)}
-    ${weight(100, 300, 1.25, 'hs-b')}
-    ${weight(472, 300, 0.72, 'hs-a')}${weight(528, 300, 0.72, 'hs-a')}${weight(500, 292, 0.72, 'hs-a')}${weight(500, 268, 0.6, 'hs-a')}
+    ${weight(100, 300, 1.15, 'hs-b')}
+    ${weight(483, 293, 0.64, 'hs-a')}${weight(517, 293, 0.64, 'hs-a')}${weight(473, 300, 0.7, 'hs-a')}${weight(527, 300, 0.7, 'hs-a')}
   </svg>`;
 };
 

@@ -1,28 +1,38 @@
 // A01 · Balanza 3D de la portada. Ocupa el escenario de la entrada: en el plato izquierdo, «Su problema»; al verse,
 // caen en el derecho los pesos del despacho (estudio, chat, informe y siguientes pasos) y la cruz se mueve con un
 // muelle hasta quedar en equilibrio, con chispas. La cámara sigue al ratón. Para ir fluida: se monta después del
-// primer pintado, dibuja a resolución limitada y solo mientras algo se mueve (quieta, no gasta nada).
+// primer pintado, compila sus sombreadores sin congelar la página, dibuja a resolución limitada y solo mientras algo
+// se mueve (quieta, no gasta nada).
 // WebGL propio (gl3d.js) y colores de la paleta. Sin WebGL, sin el efecto o sin JavaScript queda la balanza en SVG.
-import { m4, lathe, turn, createRenderer, lin, apply } from './gl3d.js';
-import { $, $$, onVisible } from './util.js';
+import { m4, lathe, turn, createRendererLater, lin, apply } from './gl3d.js';
+import { $, $$, onVisible, pointerIn } from './util.js';
 
 const PIVOT = [0, 3.12, 0];
 const ARM = 2.02;
-// Pesos: lado (-1 izquierda, 1 derecha), masa, tamaño y sitio en el plato (x, z, altura)
-const WEIGHTS = [
-  { side: -1, mass: 4, s: 1.45, at: [0, 0, 0], tone: 'b' },
-  { side: 1, mass: 1, s: 0.92, at: [-0.36, 0.2, 0], tone: 'a' },
-  { side: 1, mass: 1, s: 0.92, at: [0.36, 0.2, 0], tone: 'a' },
-  { side: 1, mass: 1, s: 0.92, at: [0, -0.4, 0], tone: 'a' },
-  { side: 1, mass: 1, s: 0.78, at: [0, 0, 0.47], tone: 'a' },
-];
-const DROP = [0.35, 0.95, 1.55, 2.15]; // segundos (desde que empieza) en que cae cada peso del despacho
 const YAW = 0.42;
 const FOV = 0.55;
 const LOOK = [0, 2.05, 0];
+const PAN_R = 0.97; // radio del plato (borde)
+const FLOOR_Y = -1.786; // fondo del plato, bajo el gancho
+// Plato derecho: los cuatro pesos del despacho en dos filas de dos, vistas de frente desde la cámara, dentro del fondo
+// plano del plato (no tocan el borde curvo). Caen primero los de atrás.
+const cell = (u, f) => [0.3 * (u * Math.cos(YAW) + f * Math.sin(YAW)), 0.3 * (f * Math.cos(YAW) - u * Math.sin(YAW)), 0];
+// Hilos de cada plato: a la izquierda, detrás y a la derecha vistos desde la cámara. Así quedan en los huecos entre los
+// pesos (a 45° de cada uno) y ninguno los atraviesa, ni quietos ni mientras caen, y no hay hilo por delante de los pesos
+const RODS = [1, 2, 3].map((k) => Math.PI / 2 - YAW + (k * Math.PI) / 2);
+// Pesos: lado (-1 izquierda, 1 derecha), masa, tamaño y sitio en el plato (x, z, altura). El grande pesa lo que los
+// cuatro pequeños juntos y también abulta lo mismo (1,27³ ≈ 4 × 0,8³)
+const WEIGHTS = [
+  { side: -1, mass: 4, s: 1.27, at: [0, 0, 0], tone: 'b' },
+  { side: 1, mass: 1, s: 0.8, at: cell(-1, -1), tone: 'a' },
+  { side: 1, mass: 1, s: 0.8, at: cell(1, -1), tone: 'a' },
+  { side: 1, mass: 1, s: 0.8, at: cell(-1, 1), tone: 'a' },
+  { side: 1, mass: 1, s: 0.8, at: cell(1, 1), tone: 'a' },
+];
+const DROP = [0.35, 0.95, 1.55, 2.15]; // segundos (desde que empieza) en que cae cada peso del despacho
 // Caja que tiene que caber en el lienzo (balanza entera, con los platos y la aguja): ocupa el 86 % del ancho o el 88 % del alto
 const BOX = [];
-[-2.95, 2.95].forEach((x) => [0, 4.2].forEach((y) => [-0.95, 0.95].forEach((z) => BOX.push([x, y, z]))));
+[-(ARM + PAN_R), ARM + PAN_R].forEach((x) => [0, 4.2].forEach((y) => [-PAN_R, PAN_R].forEach((z) => BOX.push([x, y, z]))));
 const sphere = (r, n = 14) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI; return [r * Math.sin(t), -r * Math.cos(t)]; });
 const bounce = (x) => { const n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
 const ndc = (vp, p) => { const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]; return [(vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12]) / w, (vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13]) / w]; };
@@ -66,13 +76,13 @@ export function initBalanza(ctx) {
     };
   };
 
+  // Piezas de la balanza (con el renderizador ya listo)
   const build = () => {
-    R = createRenderer(canvas, { maxDpr: fine ? 1.6 : 1.4 });
-    if (!R) return false;
     readColors();
     const base = [[0, 0], [1.2, 0], [1.2, 0], [1.2, 0.12], [1.2, 0.12], [1.04, 0.18], [0.92, 0.18], [0.92, 0.18], [0.92, 0.28], [0.92, 0.28], [0.62, 0.34], [0.46, 0.36], [0.46, 0.36], [0.46, 0.44], [0.46, 0.44], [0.2, 0.5], [0.13, 0.58], [0.11, 2.7], [0.11, 2.7], [0.2, 2.76], [0.2, 2.84], [0.2, 2.84], [0.13, 2.9], [0.1, 3.0], [0, 3.02]];
     const beam = [[0, -ARM - 0.05], [0.045, -ARM - 0.05], [0.06, -ARM + 0.1], [0.075, -0.4], [0.11, -0.12], [0.11, 0.12], [0.075, 0.4], [0.06, ARM - 0.1], [0.045, ARM + 0.05], [0, ARM + 0.05]];
-    const pan = [[0, -1.84], [0.3, -1.83], [0.58, -1.76], [0.78, -1.6], [0.83, -1.55], [0.83, -1.55], [0.8, -1.56], [0.6, -1.7], [0.32, -1.77], [0, -1.78]];
+    // Plato ancho y de fondo plano (hasta r ≈ 0,7), con el borde curvado hacia arriba: por fuera y luego por dentro
+    const pan = [[0, -1.84], [0.5, -1.835], [0.72, -1.81], [0.86, -1.74], [0.94, -1.65], [PAN_R, -1.61], [PAN_R, -1.61], [0.94, -1.625], [0.86, -1.71], [0.72, -1.77], [0.5, -1.785], [0, -1.79]];
     const weight = [[0, 0], [0.33, 0], [0.33, 0], [0.35, 0.03], [0.35, 0.25], [0.31, 0.3], [0.13, 0.33], [0.1, 0.37], [0.14, 0.42], [0.14, 0.47], [0.07, 0.52], [0, 0.53]];
     parts = {
       base: R.mesh(lathe(base, 56)),
@@ -86,7 +96,6 @@ export function initBalanza(ctx) {
     };
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; R = null; stage.classList.remove('scale-ready'); stage.classList.add('scale-nogl'); });
     document.addEventListener('alb:palette', () => { if (R) { readColors(); wake(true); } });
-    return true;
   };
 
   // Encuadre: la distancia y el centrado que hacen caber la balanza en el lienzo (se calcula al cambiar de tamaño)
@@ -147,8 +156,7 @@ export function initBalanza(ctx) {
       { mesh: parts.beam, m: beamM, ...metal },
       { mesh: parts.needle, m: beamM, col: c.a, metal: 1, rough: 0.15, glow: even ? 0.35 * Math.max(0, 1 - (t - evenAt) / 2.2) : 0 },
     ];
-    const cw = canvas.clientWidth;
-    const chh = canvas.clientHeight;
+    const [cw, chh] = R.css();
     const ring = m4.project(vp, apply(beamM, [0, 0.98, 0]), cw, chh);
     const sh = [0, 0, 1.75, 0.9];
     [-1, 1].forEach((side) => {
@@ -157,18 +165,17 @@ export function initBalanza(ctx) {
       const swing = Math.max(-0.12, Math.min(0.12, -vel * 0.16));
       const panM = m4.mul(m4.t(end[0], end[1] - 0.04, end[2]), m4.rz(swing));
       items.push({ mesh: parts.pan, m: panM, ...metal, both: true });
-      [90, 210, 330].forEach((deg) => {
-        const a = (deg * Math.PI) / 180;
+      RODS.forEach((a) => {
         const top = apply(panM, [0, -0.02, 0]);
-        const rim = apply(panM, [Math.cos(a) * 0.79, -1.56, Math.sin(a) * 0.79]);
+        const rim = apply(panM, [Math.cos(a) * (PAN_R - 0.02), -1.615, Math.sin(a) * (PAN_R - 0.02)]);
         items.push({ mesh: parts.rod, m: m4.span(top, rim, 0.011), ...metal, rough: 0.35 });
       });
       const bottom = apply(panM, [0, -1.84, 0]);
-      sh.push(bottom[0], bottom[2], 0.95, Math.max(0.15, Math.min(0.65, 0.95 - bottom[1] * 0.42)));
+      sh.push(bottom[0], bottom[2], PAN_R + 0.08, Math.max(0.15, Math.min(0.65, 0.95 - bottom[1] * 0.42)));
       W.forEach((wt, i) => {
         if (wt.side !== side || wt.p <= 0) return;
         const fall = wt.landed || wt.p >= 1 ? 0 : (1 - bounce(wt.p)) * 3.4;
-        const local = m4.mul(m4.t(wt.at[0], -1.775 + wt.at[2] + fall, wt.at[1]), m4.mul(m4.ry(i * 0.7), m4.s(wt.s)));
+        const local = m4.mul(m4.t(wt.at[0], FLOOR_Y + wt.at[2] + fall, wt.at[1]), m4.mul(m4.ry(i * 0.7), m4.s(wt.s)));
         const m = m4.mul(panM, local);
         items.push({ mesh: parts.weight, m, col: wt.tone === 'b' ? c.b : c.a, metal: 1, rough: 0.22, alpha: Math.min(1, wt.p * 4) });
         wt.screen = m4.project(vp, apply(m, [0, 0.62, 0]), cw, chh);
@@ -229,10 +236,11 @@ export function initBalanza(ctx) {
   }
 
   if (fine && live) {
+    const at = pointerIn(hero);
     hero.addEventListener('pointermove', (e) => {
-      const r = hero.getBoundingClientRect();
-      mouse.tx = (e.clientX - r.left) / r.width - 0.5;
-      mouse.ty = (e.clientY - r.top) / r.height - 0.5;
+      const [x, y] = at(e);
+      mouse.tx = x - 0.5;
+      mouse.ty = y - 0.5;
       wake();
     }, { passive: true });
     hero.addEventListener('pointerleave', () => { mouse.tx = 0; mouse.ty = 0; wake(); });
@@ -251,13 +259,15 @@ export function initBalanza(ctx) {
     io.observe(stage);
   } else begin();
 
-  // Se monta después del primer pintado, para no frenar la entrada de la página
+  // Se monta después del primer pintado y los sombreadores se compilan sin congelar la página (la entrada sigue fluida)
   const mount = () => {
-    let ok = false;
-    try { ok = build(); } catch (e) { ok = false; R = null; }
-    if (!ok) { stage.classList.add('scale-nogl'); return; }
-    stage.classList.add('scale-ready');
-    wake(true);
+    createRendererLater(canvas, { maxDpr: fine ? 1.6 : 1.4 }, (r) => {
+      R = r;
+      try { if (R) build(); } catch (e) { R = null; }
+      if (!R) { stage.classList.add('scale-nogl'); return; }
+      stage.classList.add('scale-ready');
+      wake(true);
+    });
   };
   onVisible(hero, (v) => { visible = v; if (v && R) wake(true); }, '0px');
   requestAnimationFrame(() => setTimeout(mount, 0));

@@ -1,6 +1,7 @@
 // Portada: fondo de seda en WebGL con los colores de la paleta (E01) y, al bajar, el texto y la balanza se alejan un
 // poco. La balanza 3D del escenario está en balanza.js. Si algo no está disponible, queda el fondo en CSS.
-import { $, onVisible } from './util.js';
+import { $, onVisible, cssSize, pointerIn } from './util.js';
+import { whenCompiled } from './gl3d.js';
 
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FRAG = `precision mediump float;
@@ -34,50 +35,42 @@ const hex = (v) => {
 function silk(canvas, hero, ctx) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: false });
   if (!gl) return null;
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
-  const vs = sh(gl.VERTEX_SHADER, VERT);
-  const fs = sh(gl.FRAGMENT_SHADER, FRAG);
-  if (!vs || !fs) return null;
+  // Se compila sin esperar: hasta que la tarjeta termina se ve el fondo en CSS y la página no se congela
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
   const pr = gl.createProgram();
-  gl.attachShader(pr, vs);
-  gl.attachShader(pr, fs);
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG));
   gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-  gl.useProgram(pr);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(pr, 'p');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['r', 't', 'm', 'c0', 'c1', 'c2', 'c3'].map((k) => [k, gl.getUniformLocation(pr, k)]));
 
-  // Colores de la paleta activa (cambian en vivo con el selector)
-  const colors = () => {
-    const cs = getComputedStyle(document.documentElement);
-    ['--night', '--night2', '--accent', '--accent2'].forEach((v, i) => gl.uniform3fv(u['c' + i], hex(cs.getPropertyValue(v))));
-  };
-  colors();
-  document.addEventListener('alb:palette', () => { colors(); draw(); });
-
+  let u = null;
+  let ready = false;
+  let want = false;
+  let running = false;
   // Media resolución: es un degradado suave y así cuesta poco en cualquier equipo
   const scale = ctx.fine ? 0.5 : 0.35;
   let w = 0;
   let hgt = 0;
+  const box = cssSize(canvas);
   const size = () => {
-    const nw = Math.max(1, Math.round(canvas.clientWidth * scale));
-    const nh = Math.max(1, Math.round(canvas.clientHeight * scale));
+    const nw = Math.max(1, Math.round(box.w * scale));
+    const nh = Math.max(1, Math.round(box.h * scale));
     if (nw === w && nh === hgt) return;
     w = nw; hgt = nh;
     canvas.width = w; canvas.height = hgt;
     gl.viewport(0, 0, w, hgt);
     gl.uniform2f(u.r, w, hgt);
   };
+  // Colores de la paleta activa (cambian en vivo con el selector)
+  const colors = () => {
+    const cs = getComputedStyle(document.documentElement);
+    ['--night', '--night2', '--accent', '--accent2'].forEach((v, i) => gl.uniform3fv(u['c' + i], hex(cs.getPropertyValue(v))));
+  };
   const mouse = { x: 0.72, y: 0.62, tx: 0.72, ty: 0.62 };
-  if (ctx.fine) hero.addEventListener('pointermove', (e) => { const r = hero.getBoundingClientRect(); mouse.tx = (e.clientX - r.left) / r.width; mouse.ty = 1 - (e.clientY - r.top) / r.height; }, { passive: true });
+  if (ctx.fine) { const at = pointerIn(hero); hero.addEventListener('pointermove', (e) => { const [x, y] = at(e); mouse.tx = x; mouse.ty = 1 - y; }, { passive: true }); }
   const t0 = performance.now() - 20000;
   let time = 20;
   const draw = () => {
+    if (!ready) return;
     size();
     mouse.x += (mouse.tx - mouse.x) * 0.05;
     mouse.y += (mouse.ty - mouse.y) * 0.05;
@@ -85,7 +78,6 @@ function silk(canvas, hero, ctx) {
     gl.uniform2f(u.m, mouse.x, mouse.y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  let running = false;
   let last = 0;
   const frame = () => {
     if (!running) return;
@@ -95,13 +87,29 @@ function silk(canvas, hero, ctx) {
     requestAnimationFrame(frame);
   };
   const play = (on) => {
-    if (on === running) return;
+    want = on;
+    if (!ready || on === running) return;
     running = on;
     if (on) requestAnimationFrame(frame);
   };
-  draw();
-  canvas.classList.add('on');
-  return { play, draw };
+  whenCompiled(gl, [{ pr }], () => {
+    if (gl.isContextLost() || !gl.getProgramParameter(pr, gl.LINK_STATUS)) return; // se queda el fondo en CSS
+    gl.useProgram(pr);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    u = Object.fromEntries(['r', 't', 'm', 'c0', 'c1', 'c2', 'c3'].map((k) => [k, gl.getUniformLocation(pr, k)]));
+    colors();
+    document.addEventListener('alb:palette', () => { colors(); draw(); });
+    ready = true;
+    draw();
+    canvas.classList.add('on');
+    if (want) play(true);
+  });
+  return { play };
 }
 
 export function initHero(ctx) {

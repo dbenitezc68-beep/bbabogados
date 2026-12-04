@@ -1,6 +1,6 @@
 // La tienda: «Mi consulta» (la cesta, que guarda la materia elegida mientras se navega), el panel lateral con la
 // solicitud en 4 pasos, el bloque de solicitud de consultas.html y el filtro del catálogo.
-import { $, $$, session, trapTab } from './util.js';
+import { $, $$, session, trapTab, pointerIn } from './util.js';
 import { matchCases } from './finder.js';
 import { deliver, fieldOk } from './forms.js';
 
@@ -267,11 +267,14 @@ export function initShop(ctx) {
   });
 
   // Brillo que sigue al ratón en las tarjetas
-  if (fine) $$('.svc').forEach((c) => c.addEventListener('pointermove', (e) => {
-    const r = c.getBoundingClientRect();
-    c.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    c.style.setProperty('--my', `${e.clientY - r.top}px`);
-  }));
+  if (fine) $$('.svc').forEach((c) => {
+    const at = pointerIn(c);
+    c.addEventListener('pointermove', (e) => {
+      const [x, y, w, h] = at(e);
+      c.style.setProperty('--mx', `${(x * w).toFixed(1)}px`);
+      c.style.setProperty('--my', `${(y * h).toFixed(1)}px`);
+    }, { passive: true });
+  });
 
   // ---------- Filtro del catálogo (consultas.html) ----------
   const flt = $('[data-filter]');

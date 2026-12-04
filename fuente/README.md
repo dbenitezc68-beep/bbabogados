@@ -52,8 +52,8 @@ Las pruebas no envían nada fuera del ordenador: el envío de formularios se sim
 
 ## Animaciones
 
-Cada efecto tiene un código: los A son los nuevos y los E los que ya tenía la web (20 en total; se quitaron A10, A11,
-E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src/site.mjs`.
+Cada efecto tiene un código: los A son los nuevos y los E los que ya tenía la web (19 en total; se quitaron A04, A10,
+A11, E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src/site.mjs`.
 
 - Donde aparece el botón **Paleta** aparece también **Animaciones**: un interruptor por efecto, **Ver** o **Probar**
   para ir a donde está, y **Aplicar** para recargar la página con la selección, que se guarda en ese navegador.
@@ -70,9 +70,15 @@ E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src/site
 - La balanza 3D de la entrada (A01) solo dibuja mientras algo se mueve (pesos, cruz, chispas o el ratón) y se monta
   después del primer pintado. Si el equipo no llega a 60 fotogramas por segundo, baja la resolución mientras se mueve
   y vuelve a la completa al quedarse quieta.
-- La seda del fondo (E01) va a 30 fotogramas por segundo. Nada se anima fuera de la vista ni con la pestaña oculta.
-- Los titulares que respiran (A04) solo se activan con ratón, separan sus letras en ratos libres del navegador y
-  cambian el grosor en escalones de 30.
+- La balanza y la seda del fondo (E01) preparan sus programas gráficos sin bloquear la página donde el navegador lo
+  permite (`KHR_parallel_shader_compile`; si no, esperan unos fotogramas antes de comprobarlos). Mientras tanto se ve
+  el dibujo en SVG o el fondo en CSS.
+- La seda va a 30 fotogramas por segundo; la constelación (A09), también cuando ya está formada y nadie la toca. Nada
+  se anima fuera de la vista ni con la pestaña oculta.
+- Se quitaron los titulares que respiran (A04): cambiar el grosor de las letras con el scroll era lo que más frenaba.
+- Ningún efecto mide la página en cada fotograma ni a cada movimiento del ratón: el tamaño de los lienzos lo avisa
+  `ResizeObserver` (`cssSize` en `util.js`) y la caja de lo que sigue al ratón se mide al entrar en ella y tras un
+  scroll (`pointerIn`).
 - Las animaciones continuas en CSS usan solo transformaciones y opacidad (no repintan ni recalculan la maquetación).
 - Para medir: `node smoke.mjs` comprueba que todo carga; para la fluidez se usó Chromium sin tarjeta gráfica (WebGL por
   software), así que en un equipo normal va mejor que en esas mediciones.

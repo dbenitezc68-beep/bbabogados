@@ -1,7 +1,7 @@
 // A09 · Constelación de la balanza. En la llamada final, unos cientos de partículas unidas por hilos de luz forman
 // una balanza (la del derecho, la del logo). Se montan al entrar en pantalla, respiran, se apartan del ratón o del
 // dedo y vuelven a su sitio. Lienzo 2D, colores de la paleta; solo se dibuja mientras se ve.
-import { $, onVisible } from './util.js';
+import { $, onVisible, pointerIn } from './util.js';
 
 // Trazos de la balanza en unidades (x de -0.75 a 0.75, y de 0 a 1 hacia arriba)
 function shape() {
@@ -91,17 +91,24 @@ export function initConstellation(ctx) {
   layout();
 
   const mouse = { x: -1e4, y: -1e4, on: false };
-  const toLocal = (e) => { const r = sec.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; };
+  const at = pointerIn(sec);
+  const toLocal = (e) => { const [x, y, w, h] = at(e); mouse.x = x * w; mouse.y = y * h; };
   sec.addEventListener('pointermove', (e) => { toLocal(e); mouse.on = true; wake(); }, { passive: true });
   sec.addEventListener('pointerleave', () => { mouse.on = false; mouse.x = mouse.y = -1e4; });
   // En táctil, un toque es una onda que dispersa las partículas
   let kick = null;
   sec.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; toLocal(e); kick = { x: mouse.x, y: mouse.y }; mouse.x = mouse.y = -1e4; wake(); }, { passive: true });
 
-  let raf = 0, last = 0, t = 0, born = -1, visible = false;
+  let raf = 0, last = 0, t = 0, born = -1, visible = false, calm = 0;
   const D = innerWidth < 760 ? 30 : 36;
+  // Rejilla de vecinas reutilizable (lista enlazada en arrays): no se crea nada nuevo en cada fotograma
+  let gw = 1, gh = 1, head = new Int32Array(1);
+  const next = new Int32Array(n);
+  const cellOf = (x, y) => Math.min(gw - 1, Math.max(0, (x / D) | 0)) + Math.min(gh - 1, Math.max(0, (y / D) | 0)) * gw;
   const frame = (now) => {
     raf = 0;
+    // En reposo (montada, sin ratón ni dedo y casi quieta) basta con 30 fotogramas por segundo
+    if (calm > 0.5 && last && now - last < 31) { if (visible) raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016);
     last = now;
     t += dt;
@@ -109,6 +116,8 @@ export function initConstellation(ctx) {
     const k = Math.min(1, (t - born) / 1.8); // el montaje inicial
     const K = 10 + 60 * k * k;
     const R = fine ? 120 : 0;
+    const damp = Math.pow(0.0025, dt);
+    let fast = 0;
     for (let i = 0; i < n; i++) {
       const tx = P.hx[i] + Math.sin(t * 0.9 + P.ph[i]) * 1.6;
       const ty = P.hy[i] + Math.cos(t * 0.75 + P.ph[i] * 1.3) * 1.6;
@@ -124,28 +133,35 @@ export function initConstellation(ctx) {
         const d = Math.hypot(dx, dy) || 1;
         if (d < 200) { const f = (1 - d / 200) * 900; P.vx[i] += (dx / d) * f; P.vy[i] += (dy / d) * f; }
       }
-      P.vx[i] = (P.vx[i] + ax * dt) * Math.pow(0.0025, dt);
-      P.vy[i] = (P.vy[i] + ay * dt) * Math.pow(0.0025, dt);
+      P.vx[i] = (P.vx[i] + ax * dt) * damp;
+      P.vy[i] = (P.vy[i] + ay * dt) * damp;
       P.x[i] += P.vx[i] * dt;
       P.y[i] += P.vy[i] * dt;
+      const sp = Math.abs(P.vx[i]) + Math.abs(P.vy[i]);
+      if (sp > fast) fast = sp;
     }
+    calm = k >= 1 && !mouse.on && !kick && fast < 24 ? calm + dt : 0;
     kick = null;
     // Dibujo: hilos entre vecinas cercanas (rejilla para no comparar todas con todas) y después los puntos
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
     g.globalAlpha = alpha;
-    const grid = new Map();
-    for (let i = 0; i < n; i++) { const key = ((P.x[i] / D) | 0) * 4096 + ((P.y[i] / D) | 0); const c = grid.get(key); if (c) c.push(i); else grid.set(key, [i]); }
+    const cw = Math.max(1, Math.ceil(W / D) + 1);
+    const chh = Math.max(1, Math.ceil(H / D) + 1);
+    if (cw !== gw || chh !== gh) { gw = cw; gh = chh; head = new Int32Array(gw * gh); }
+    head.fill(-1);
+    for (let i = 0; i < n; i++) { const c = cellOf(P.x[i], P.y[i]); next[i] = head[c]; head[c] = i; }
     g.lineWidth = 0.7;
     // Los hilos se agrupan en 4 intensidades: 4 trazos por fotograma en vez de uno por hilo
     const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
     for (let i = 0; i < n; i++) {
-      const gx = (P.x[i] / D) | 0, gy = (P.y[i] / D) | 0;
+      const c0 = cellOf(P.x[i], P.y[i]);
+      const gx = c0 % gw, gy = (c0 / gw) | 0;
       for (let ox = 0; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
         if (ox === 0 && oy < 0) continue;
-        const c = grid.get((gx + ox) * 4096 + gy + oy);
-        if (!c) continue;
-        for (const j of c) {
+        const cx = gx + ox, cy = gy + oy;
+        if (cx >= gw || cy < 0 || cy >= gh) continue;
+        for (let j = head[cx + cy * gw]; j >= 0; j = next[j]) {
           if (ox === 0 && oy === 0 && j <= i) continue;
           const dx = P.x[i] - P.x[j], dy = P.y[i] - P.y[j];
           const d2 = dx * dx + dy * dy;
@@ -167,7 +183,7 @@ export function initConstellation(ctx) {
     if (visible) raf = requestAnimationFrame(frame);
     else last = 0;
   };
-  function wake() { if (!raf && visible) raf = requestAnimationFrame(frame); }
+  function wake() { calm = 0; if (!raf && visible) raf = requestAnimationFrame(frame); }
   onVisible(sec, (v) => { visible = v; if (v) wake(); }, '0px');
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); wake(); }, 150); }, { passive: true });

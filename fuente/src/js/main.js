@@ -1,5 +1,5 @@
 import DATA from './_data.json';
-import { $, $$, store, onVisible, safe, splitWords, splitPlain, prefersFine } from './util.js';
+import { $, $$, store, onVisible, safe, splitWords, splitPlain, prefersFine, pointerIn } from './util.js';
 import { initPalette } from './palette.js';
 import { initFinder } from './finder.js';
 import { initShop } from './shop.js';
@@ -191,11 +191,12 @@ function boot() {
     $$('.magnetic').forEach((el) => {
       const xTo = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'elastic.out(1, 0.45)' });
       const yTo = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'elastic.out(1, 0.45)' });
+      const at = pointerIn(el);
       el.addEventListener('pointermove', (e) => {
-        const r = el.getBoundingClientRect();
-        xTo((e.clientX - (r.left + r.width / 2)) * 0.22);
-        yTo((e.clientY - (r.top + r.height / 2)) * 0.3);
-      });
+        const [x, y, w, h] = at(e);
+        xTo((x - 0.5) * w * 0.22);
+        yTo((y - 0.5) * h * 0.3);
+      }, { passive: true });
       el.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
     });
   }
@@ -244,7 +245,11 @@ function boot() {
     const tw = gsap.to(mq, { xPercent: -50, repeat: -1, ease: 'none', duration: 38 });
     tw.pause();
     onVisible(mq, (v) => (v ? tw.play() : tw.pause()));
-    if (ST) ST.create({ trigger: mq, start: 'top bottom', end: 'bottom top', onUpdate: (self) => { const v = Math.abs(self.getVelocity()); tw.timeScale(1 + Math.min(6, v / 400)); gsap.to(tw, { timeScale: 1, duration: 1.2, ease: 'power2.out', overwrite: true }); } });
+    // El acelerón se apaga solo, sin crear una animación nueva en cada movimiento del scroll
+    let boost = 0;
+    let bt = 0;
+    const fade = () => { boost *= 0.93; if (boost > 0.01) { tw.timeScale(1 + boost); bt = requestAnimationFrame(fade); } else { boost = 0; bt = 0; tw.timeScale(1); } };
+    if (ST) ST.create({ trigger: mq, start: 'top bottom', end: 'bottom top', onUpdate: (self) => { boost = Math.max(boost, Math.min(6, Math.abs(self.getVelocity()) / 400)); if (!bt) bt = requestAnimationFrame(fade); } });
   }
 
   // ---------- Preguntas: apertura suave ----------
