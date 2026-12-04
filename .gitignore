@@ -1,0 +1,6 @@
+# Dependencias y archivos que genera la construcción
+fuente/tools/node_modules/
+fuente/src/js/_data.json
+# Sistema y Vercel
+.DS_Store
+.vercel
