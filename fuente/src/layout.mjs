@@ -179,7 +179,7 @@ const footer = () => `<footer class="foot scene" data-scene="night">
       <li class="foot-hours">${icon('clock')}<span>Plazos en horario de atención:<br>${SITE.attention}</span></li>
     </ul></div>
   </div>
-  <p class="foot-word" aria-hidden="true">${'albogred'.split('').map((c) => `<span>${c}</span>`).join('')}</p>
+  <p class="foot-word" aria-hidden="true">albogred</p>
   <div class="wrap foot-legal mono">
     <span>© ${new Date().getFullYear()} ${esc(SITE.legalName)} · albogred</span>
     <span><a href="aviso-legal.html">Aviso legal</a> · <a href="privacidad.html">Privacidad</a> · <button type="button" class="link" data-motion-toggle>Reducir movimiento</button></span>

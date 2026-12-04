@@ -52,8 +52,8 @@ Las pruebas no envían nada fuera del ordenador: el envío de formularios se sim
 
 ## Animaciones
 
-Cada efecto tiene un código: de A01 a A12 son los nuevos y de E01 a E13 los que ya tenía la web. La lista, con
-dónde se ve cada uno, está en `FX` de `src/site.mjs`.
+Cada efecto tiene un código: los A son los nuevos y los E los que ya tenía la web (20 en total; se quitaron A10, A11,
+E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src/site.mjs`.
 
 - Donde aparece el botón **Paleta** aparece también **Animaciones**: un interruptor por efecto, **Ver** o **Probar**
   para ir a donde está, y **Aplicar** para recargar la página con la selección, que se guarda en ese navegador.
@@ -61,8 +61,21 @@ dónde se ve cada uno, está en `FX` de `src/site.mjs`.
   `?fx=todas` y `?fx=ninguna` las encienden o apagan todas.
 - Para dejar la selección definitiva: poner en `FX_OFF` de `src/site.mjs` los códigos que se apagan y reconstruir.
   Ahora está vacía, así que están todas encendidas.
-- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna. Sin JavaScript el contenido sigue a la
-  vista: el anillo de casos es una fila de tarjetas, los sellos una fila y el pasillo de fases una rejilla.
+- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna (la balanza de la entrada se dibuja quieta y
+  en equilibrio). Sin JavaScript, sin WebGL o con A01 apagada, la balanza de la entrada es un dibujo en SVG; el anillo
+  de casos es una fila de tarjetas y el pasillo de fases una rejilla.
+
+### Fluidez
+
+- La balanza 3D de la entrada (A01) solo dibuja mientras algo se mueve (pesos, cruz, chispas o el ratón) y se monta
+  después del primer pintado. Si el equipo no llega a 60 fotogramas por segundo, baja la resolución mientras se mueve
+  y vuelve a la completa al quedarse quieta.
+- La seda del fondo (E01) va a 30 fotogramas por segundo. Nada se anima fuera de la vista ni con la pestaña oculta.
+- Los titulares que respiran (A04) solo se activan con ratón, separan sus letras en ratos libres del navegador y
+  cambian el grosor en escalones de 30.
+- Las animaciones continuas en CSS usan solo transformaciones y opacidad (no repintan ni recalculan la maquetación).
+- Para medir: `node smoke.mjs` comprueba que todo carga; para la fluidez se usó Chromium sin tarjeta gráfica (WebGL por
+  software), así que en un equipo normal va mejor que en esas mediciones.
 
 ## Formularios
 

@@ -2,32 +2,27 @@
 import { SITE, SERVICES, STEPS, FEATURES, FAQ, REVIEWS, PRINCIPLES, PRICE } from '../site.mjs';
 import { esc, icon, mark, serviceCard, faqList, finalCta, faqLd, serviceLd } from '../layout.mjs';
 
-const ticks = () => {
-  let s = '';
-  for (let i = 0; i < 120; i++) {
-    const a = (i / 120) * Math.PI * 2;
-    const long = i % 10 === 0;
-    const r1 = long ? 84 : 89;
-    const x1 = 100 + Math.sin(a) * r1; const y1 = 100 - Math.cos(a) * r1;
-    const x2 = 100 + Math.sin(a) * 94; const y2 = 100 - Math.cos(a) * 94;
-    s += `<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"${long ? ' class="lg"' : ''}/>`;
-  }
-  return s;
+// Balanza de la portada en SVG: es lo que se ve sin JavaScript, sin WebGL o con la animación A01 apagada.
+// Misma figura que la 3D ya en equilibrio: «Su problema» en un plato y los cuatro pesos del despacho en el otro.
+const heroScale = () => {
+  const weight = (x, y, k, cls) => `<g class="${cls}" transform="translate(${x} ${y}) scale(${k})"><path d="M-25 0 -23 -22Q-22 -27 -16 -28H16Q22 -27 23 -22L25 0Z"/><path d="M-9 -28Q-10 -36 -5 -38H5Q10 -36 9 -28Z"/><circle cy="-41" r="5"/></g>`;
+  const pan = (x) => `<path class="hs-rod" d="M${x} 126 ${x - 50} 300M${x} 126 ${x + 50} 300M${x} 126 ${x} 296"/><path class="hs-pan" d="M${x - 58} 300Q${x} 342 ${x + 58} 300Z"/><circle class="hs-metal" cx="${x}" cy="122" r="8"/>`;
+  return `<svg class="hero-scale" viewBox="0 0 600 520" aria-hidden="true" focusable="false">
+    <defs><radialGradient id="hsHalo"><stop offset="0" stop-color="var(--accent)" stop-opacity=".42"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="300" cy="462" rx="250" ry="40" fill="url(#hsHalo)"/>
+    <ellipse class="hs-metal" cx="300" cy="452" rx="118" ry="20"/><ellipse class="hs-metal hs-2" cx="300" cy="440" rx="92" ry="15"/><ellipse class="hs-metal" cx="300" cy="431" rx="56" ry="10"/>
+    <path class="hs-metal" d="M294 430V134h12v296Z"/>
+    <path class="hs-acc" d="M297 112 300 34l3 78Z"/>
+    <path class="hs-metal" d="M96 119 300 113 504 119v6L300 131 96 125Z"/>
+    <circle class="hs-acc" cx="300" cy="122" r="11"/>
+    ${pan(100)}${pan(500)}
+    ${weight(100, 300, 1.25, 'hs-b')}
+    ${weight(472, 300, 0.72, 'hs-a')}${weight(528, 300, 0.72, 'hs-a')}${weight(500, 292, 0.72, 'hs-a')}${weight(500, 268, 0.6, 'hs-a')}
+  </svg>`;
 };
 
 export const stepIcon = ['user', 'doc', 'check', 'chat', 'lock', 'card', 'doc', 'invoice'];
 
-// A10 · Sellos con física (sin el efecto, una fila de sellos quietos). Decorativos: lo que dicen ya está en la página
-const STAMPS = [
-  { big: `${SITE.price} €`, small: '+ IVA', ring: 'PRECIO CERRADO · SIN SORPRESAS · ', tone: 'a', d: 150 },
-  { big: '2 h', small: 'de chat', ring: 'RESPUESTA EN HORAS · CHAT CON SU ABOGADO · ', tone: 'b', d: 132 },
-  { big: icon('doc'), small: 'por escrito', ring: 'INFORME EN SU ÁREA PRIVADA · ', tone: 'i', d: 124 },
-  { big: `${SITE.years}`, small: 'años', ring: 'DESPACHO GENERALISTA · TRATO DIRECTO · ', tone: 'a', d: 138 },
-  { big: icon('lock'), small: 'secreto', ring: 'SECRETO PROFESIONAL · DESDE EL PRIMER CONTACTO · ', tone: 'b', d: 128 },
-  { big: '0 €', small: 'si no se acepta', ring: 'SOLO PAGA SI ACEPTAMOS SU CONSULTA · ', tone: 'i', d: 142 },
-  { big: '100 %', small: 'en línea', ring: 'SIN CITAS · SIN DESPLAZAMIENTOS · ', tone: 'a', d: 120 },
-];
-const stampsTray = () => `<div class="stamps" data-stamps aria-hidden="true">${STAMPS.map((s, i) => `<span class="stamp-ph tone-${s.tone}" style="--d:${s.d}px;--r:${[-8, 6, -4, 9, -10, 4, -6][i]}deg"><svg viewBox="0 0 120 120"><defs><path id="stR${i}" d="M60 60m-47 0a47 47 0 1 1 94 0a47 47 0 1 1-94 0"/></defs><circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="60" cy="60" r="38.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3"/><text font-size="8.6" letter-spacing="1.1" fill="currentColor" textLength="290"><textPath href="#stR${i}">${s.ring}</textPath></text></svg><b>${s.big}</b><small class="mono">${s.small}</small></span>`).join('')}<p class="stamps-hint mono">Cójalos y láncelos</p></div>`;
 
 export const stepsTrack = (id = 'pasos', anchors = false) => `<section class="steps scene" data-scene="paper" id="${id}" aria-labelledby="${id}T">
   <div class="steps-pin">
@@ -72,32 +67,9 @@ export function home() {
       <div class="hero-ctas"><a class="btn btn-cta btn-xl magnetic" href="#catalogo" data-cursor="Elegir">Ver las consultas${icon('arrow')}</a><a class="btn btn-line" href="area-cliente.html">${icon('user')}Acceder a mi área privada</a></div>
     </div>
     <div class="hero-stage" aria-hidden="true">
-      <div class="stage-rig">
-        <div class="dial">
-          <svg class="dial-ticks" viewBox="0 0 200 200">${ticks()}</svg>
-          <div class="dial-arc"></div>
-          <div class="dial-hand"></div>
-          <div class="dial-c"><span class="mono">Chat abierto</span><b class="mono" data-countdown="7200">2:00:00</b><span class="mono">de horario de atención</span></div>
-        </div>
-        <div class="fc fc-chat">
-          <div class="fc-h mono">${icon('chat')}Chat con el despacho<span class="fc-live">En línea</span></div>
-          <p class="bub bub-l">Hoy me han dado la carta de despido. ¿Qué hago?</p>
-          <p class="bub bub-r">Tiene 20 días hábiles para impugnarlo. Súbanos la carta y sus nóminas.</p>
-          <p class="bub bub-l bub-file">${icon('doc')}carta-despido.pdf</p>
-          <p class="bub bub-r bub-typing"><i></i><i></i><i></i></p>
-        </div>
-        <div class="fc fc-report">
-          <div class="fc-h mono">${icon('doc')}Informe · PDF</div>
-          <p class="rep-t">Valoración</p><span class="skel"></span><span class="skel s2"></span><span class="skel s3"></span>
-          <p class="rep-t">Siguientes pasos</p><span class="skel s4"></span><span class="skel s5"></span>
-          <span class="rep-stamp mono">Entregado</span>
-        </div>
-        <div class="fc fc-bill">
-          <div class="fc-h mono">${icon('invoice')}Factura</div>
-          <dl><div><dt>Honorario</dt><dd>${PRICE.fmt(PRICE.base)}</dd></div><div><dt>IVA ${SITE.vat} %</dt><dd>${PRICE.fmt(PRICE.vat)}</dd></div><div class="tot"><dt>Total</dt><dd>${PRICE.fmt(PRICE.total)}</dd></div></dl>
-        </div>
-        <div class="fc fc-price"><b>${SITE.price}<span>€</span></b><small class="mono">+ IVA · por consulta</small></div>
-      </div>
+      ${heroScale()}
+      <canvas class="scale-gl"></canvas>
+      <div class="scale-tags">${['Su problema', 'Estudio', 'Chat 2 h', 'Informe', 'Siguientes pasos'].map((t, i) => `<span class="scale-tag mono${i ? '' : ' is-b'}" data-tag="${i}">${t}</span>`).join('')}<i class="scale-ring"></i></div>
     </div>
   </div>
   <div class="wrap hero-foot">
@@ -132,28 +104,6 @@ export function home() {
   </div>
   <div class="wrap feat-grid">${FEATURES.map((f, i) => `<article class="feat reveal-up" style="--i:${i}"><span class="feat-n mono">0${i + 1}</span><span class="feat-ic">${icon(['card', 'chat', 'doc', 'invoice'][i])}</span><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p></article>`).join('')}</div>
   <div class="wrap man-foot"><a class="btn btn-line" href="consultas.html#opciones">Ver todas las consultas${icon('arrow')}</a></div>
-</section>
-
-<section class="scale scene" data-scene="night" id="balanza" aria-labelledby="scaleT">
-  <div class="scale-pin">
-    <canvas class="scale-gl" aria-hidden="true"></canvas>
-    <div class="scale-tags" aria-hidden="true">${['Su problema', 'Estudio', 'Chat 2 h', 'Informe', 'Siguientes pasos'].map((t, i) => `<span class="scale-tag mono${i ? '' : ' is-b'}" data-tag="${i}">${t}</span>`).join('')}<i class="scale-ring"></i></div>
-    <div class="wrap scale-ui">
-      <div class="scale-top">
-        <p class="eyebrow mono"><span class="dot"></span>Su caso, en la balanza</p>
-        <h2 class="h2 scale-t" id="scaleT">Usted pone el problema. <em>Nosotros, el peso que lo equilibra.</em></h2>
-      </div>
-      <div class="scale-bottom">
-        <ol class="scale-weights mono">
-          <li><b>01</b>Estudio de su caso</li>
-          <li><b>02</b>2 h de chat con el letrado</li>
-          <li><b>03</b>Informe por escrito</li>
-          <li><b>04</b>Siguientes pasos</li>
-        </ol>
-        <div class="scale-meter"><span class="mono">Equilibrio</span><b data-scale-pct>100 %</b><p class="scale-done">Su caso, resuelto por escrito.</p></div>
-      </div>
-    </div>
-  </div>
 </section>
 
 ${stepsTrack('pasos')}
@@ -202,12 +152,11 @@ ${stepsTrack('pasos')}
       <p class="lede">Derecho civil, penal, laboral y administrativo, con trato directo y honorarios claros. Contesta su abogado, no una centralita.</p>
     </div>
     <dl class="stats">
-      <div class="stat reveal-up"><dt class="mono">Años de experiencia</dt><dd><span class="odo mono" data-odo="${SITE.years}">${SITE.years}</span></dd></div>
-      <div class="stat reveal-up" style="--i:1"><dt class="mono">Horas de chat</dt><dd><span class="odo mono" data-odo="2">2</span><small>h</small></dd></div>
-      <div class="stat reveal-up" style="--i:2"><dt class="mono">Horas para el informe</dt><dd><span class="odo mono" data-odo="2">2</span><small>h</small></dd></div>
-      <div class="stat reveal-up" style="--i:3"><dt class="mono">Horas para descargar</dt><dd><span class="odo mono" data-odo="96">96</span><small>h</small></dd></div>
+      <div class="stat reveal-up"><dt class="mono">Años de experiencia</dt><dd><span>${SITE.years}</span></dd></div>
+      <div class="stat reveal-up" style="--i:1"><dt class="mono">Horas de chat</dt><dd><span>2</span><small>h</small></dd></div>
+      <div class="stat reveal-up" style="--i:2"><dt class="mono">Horas para el informe</dt><dd><span>2</span><small>h</small></dd></div>
+      <div class="stat reveal-up" style="--i:3"><dt class="mono">Horas para descargar</dt><dd><span>96</span><small>h</small></dd></div>
     </dl>
-    ${stampsTray()}
     <div class="princ-grid">${PRINCIPLES.map((p, i) => `<article class="princ reveal-up" style="--i:${i}"><h3>${esc(p.t)}</h3><p>${esc(p.d)}</p></article>`).join('')}</div>
     <a class="link link-arrow" href="despacho.html">Conocer el despacho${icon('arrow')}</a>
   </div>

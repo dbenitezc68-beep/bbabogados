@@ -1,5 +1,5 @@
 // Efectos ligeros del catálogo de animaciones:
-// A03 tarjetas holográficas · A04 titulares que respiran · A05 rótulos que se descifran · A11 telón del pie
+// A03 tarjetas holográficas · A04 titulares que respiran · A05 rótulos que se descifran
 import { $, $$, onVisible, clamp } from './util.js';
 
 export function initExtras(ctx) {
@@ -7,8 +7,7 @@ export function initExtras(ctx) {
   if (!motion) return;
   if (fx.on('A05')) decode();
   if (fx.on('A03') && fine) holo();
-  if (fx.on('A04')) breathe(ctx);
-  if (fx.on('A11')) curtain(ctx);
+  if (fx.on('A04') && fine) breathe(ctx);
 }
 
 // ---------- A05 · Rótulos que se descifran ----------
@@ -114,20 +113,38 @@ function breathe(ctx) {
   const { fine, lenis } = ctx;
   const html = document.documentElement;
   html.classList.add('fx-breathe');
-  // Titulares de sección: --v (velocidad 0…1) y --t (fase de la ola) en el titular; cada letra lleva su --i y su grosor
+  // Titulares de sección: --v (velocidad 0…1) y --t (fase de la ola) en el titular; cada letra lleva su --i y el grosor
+  // de partida (--w) va en su elemento padre. Las letras se separan en ratos libres del navegador, no al cargar.
   const heads = $$('main h2.h2, main .man-t, main .cta-final-t');
-  heads.forEach((h) => {
+  const ready = [];
+  const prep = (h) => {
     const letters = splitLetters(h);
-    letters.forEach((s, i) => { s.style.setProperty('--i', i); s.style.setProperty('--w', getComputedStyle(s).fontWeight); });
+    const parents = [...new Set(letters.map((s) => s.parentNode))];
+    const weights = parents.map((p) => getComputedStyle(p).fontWeight);
+    parents.forEach((p, i) => p.style.setProperty('--w', weights[i]));
+    letters.forEach((s, i) => s.style.setProperty('--i', i));
     h._on = false;
-    onVisible(h, (v) => { h._on = v; }, '0px');
-  });
+    onVisible(h, (on) => { h._on = on; }, '0px');
+    ready.push(h);
+  };
+  const queue = heads.slice();
+  const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+  const work = (dl) => {
+    let n = 0;
+    // Si el navegador no encuentra un rato libre en 1,5 s, se prepara al menos un titular igualmente
+    while (queue.length && (dl.timeRemaining() > 3 || (dl.didTimeout && n < 1))) { prep(queue.shift()); n++; }
+    if (queue.length) idle(work, { timeout: 1500 });
+  };
+  idle(work, { timeout: 1500 });
+
   let v = 0;
   let target = 0;
   let lastY = scrollY;
   let lastT = performance.now();
+  let lastW = 0;
   let t = 0;
   let raf = 0;
+  const write = (vs, ts) => ready.forEach((h) => { if (h._on) { h.style.setProperty('--v', vs); if (ts) h.style.setProperty('--t', ts); } });
   const loop = (now) => {
     raf = 0;
     const dt = Math.min(0.05, (now - lastT) / 1000);
@@ -135,11 +152,11 @@ function breathe(ctx) {
     v += (target - v) * Math.min(1, dt * 6);
     target *= Math.pow(0.02, dt);
     t += dt * (4 + v * 10);
-    const vs = v.toFixed(3);
-    const ts = t.toFixed(3);
-    heads.forEach((h) => { if (h._on) { h.style.setProperty('--v', vs); h.style.setProperty('--t', ts); } });
-    if (v > 0.003 || target > 0.003) raf = requestAnimationFrame(loop);
-    else heads.forEach((h) => { h.style.setProperty('--v', '0'); });
+    const more = v > 0.003 || target > 0.003;
+    // Se escribe a 30 fotogramas por segundo: el grosor va en escalones y así el navegador recalcula la mitad
+    if (!more) write('0');
+    else if (now - lastW > 31) { lastW = now; write(v.toFixed(3), t.toFixed(2)); }
+    if (more) raf = requestAnimationFrame(loop);
   };
   const onScroll = (y) => {
     const now = performance.now();
@@ -152,15 +169,21 @@ function breathe(ctx) {
   if (lenis) lenis.on('scroll', (l) => onScroll(l.scroll));
   else addEventListener('scroll', () => onScroll(scrollY), { passive: true });
 
-  // Titular de la portada: lupa bajo el ratón
+  // Titular de la portada: lupa bajo el ratón (las letras se separan la primera vez que pasa el ratón)
   const h1 = $('.hero-t');
   const hero = $('.hero');
   if (!h1 || !hero || !fine) return;
-  const letters = splitLetters(h1);
-  const base = letters.map((s) => Number(getComputedStyle(s).fontWeight) || 400);
+  let letters = [];
+  let base = [];
+  let cur = [];
+  const prepLens = () => {
+    if (letters.length) return;
+    letters = splitLetters(h1);
+    base = letters.map((s) => Number(getComputedStyle(s).fontWeight) || 400);
+    cur = letters.map(() => 0);
+  };
   let mx = -1e4;
   let my = -1e4;
-  let cur = letters.map(() => 0);
   let r2 = 0;
   const lens = () => {
     r2 = 0;
@@ -176,25 +199,6 @@ function breathe(ctx) {
     });
     if (busy) r2 = requestAnimationFrame(lens);
   };
-  hero.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; mx = e.clientX; my = e.clientY; if (!r2) r2 = requestAnimationFrame(lens); }, { passive: true });
-  hero.addEventListener('pointerleave', () => { mx = -1e4; my = -1e4; if (!r2) r2 = requestAnimationFrame(lens); });
-}
-
-// ---------- A11 · Telón del pie ----------
-// El pie queda fijo debajo y la página sube como un telón que lo descubre. Solo si el pie cabe en la pantalla
-// (en el móvil es más alto que la pantalla y se vería cortado).
-function curtain(ctx) {
-  const { ST } = ctx;
-  const html = document.documentElement;
-  const foot = $('.foot');
-  if (!foot) return;
-  const fit = () => {
-    const on = foot.offsetHeight < innerHeight - 24 && innerWidth >= 760;
-    if (on === html.classList.contains('fx-curtain')) return;
-    html.classList.toggle('fx-curtain', on);
-    if (ST) ST.refresh();
-  };
-  fit();
-  let t = 0;
-  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 200); }, { passive: true });
+  hero.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; prepLens(); mx = e.clientX; my = e.clientY; if (!r2) r2 = requestAnimationFrame(lens); }, { passive: true });
+  hero.addEventListener('pointerleave', () => { mx = -1e4; my = -1e4; if (!r2 && letters.length) r2 = requestAnimationFrame(lens); });
 }

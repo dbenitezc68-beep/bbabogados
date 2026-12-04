@@ -71,7 +71,7 @@ export function initConstellation(ctx) {
 
   let placed = false;
   const layout = () => {
-    dpr = Math.min(2, devicePixelRatio || 1);
+    dpr = Math.min(1.5, devicePixelRatio || 1); // puntos y líneas finas: 1,5 basta y el lienzo pesa casi la mitad
     W = sec.clientWidth;
     H = sec.clientHeight;
     cv.width = Math.round(W * dpr);

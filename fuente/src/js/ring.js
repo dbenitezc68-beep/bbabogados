@@ -36,13 +36,17 @@ export function initRing(ctx) {
   let last = 0;
   const front = () => Math.round((rot + sRot) / step);
 
+  // Por fotograma solo cambian el giro del anillo y la opacidad de cada tarjeta (y solo si ha variado): nada que
+  // obligue a recalcular estilos de lo que hay dentro de las tarjetas
+  const op = cards.map(() => -1);
   const render = () => {
     const total = rot + sRot;
     list.style.transform = `translateZ(${-R}px) rotateX(-6deg) rotateY(${(-total).toFixed(3)}deg)`;
     cards.forEach((c, i) => {
       const a = wrapA(i * step - total);
       const f = Math.cos((a * Math.PI) / 180);
-      c.style.setProperty('--f', Math.max(0, f).toFixed(3));
+      const o = Math.round((0.12 + 0.88 * Math.max(0, f)) * 200) / 200;
+      if (o !== op[i]) { op[i] = o; c.style.opacity = o; }
       c.classList.toggle('is-front', Math.abs(a) < step / 2);
       c.classList.toggle('is-back', f < 0.25);
     });

@@ -15,7 +15,6 @@ import { initPreload, PRE_OPEN } from './preload.js';
 import { initGavel } from './gavel.js';
 import { initRing } from './ring.js';
 import { initConstellation } from './constellation.js';
-import { initStamps } from './stamps.js';
 import { initCorridor } from './corridor.js';
 
 // Si GSAP no llega a cargar, la página queda estática pero usable
@@ -248,31 +247,6 @@ function boot() {
     if (ST) ST.create({ trigger: mq, start: 'top bottom', end: 'bottom top', onUpdate: (self) => { const v = Math.abs(self.getVelocity()); tw.timeScale(1 + Math.min(6, v / 400)); gsap.to(tw, { timeScale: 1, duration: 1.2, ease: 'power2.out', overwrite: true }); } });
   }
 
-  // ---------- Cifras que ruedan ----------
-  $$('[data-odo]').forEach((el) => {
-    if (!motion || !fx.on('E05')) return;
-    const target = String(el.dataset.odo);
-    el.textContent = '';
-    el.setAttribute('aria-label', target);
-    const cols = target.split('').map((d) => {
-      const col = document.createElement('span');
-      col.className = 'dg';
-      col.setAttribute('aria-hidden', 'true');
-      for (let k = 0; k < 20; k++) { const s = document.createElement('span'); s.textContent = String(k % 10); col.appendChild(s); }
-      el.appendChild(col);
-      return [col, 10 + Number(d)];
-    });
-    onVisible(el, (v) => {
-      if (!v || el._done) return;
-      el._done = true;
-      cols.forEach(([col, idx], i) => gsap.fromTo(col, { yPercent: 0 }, { yPercent: -(idx / 20) * 100, duration: 1.8 + i * 0.25, ease: 'expo.out' }));
-    }, '0px 0px -10% 0px');
-  });
-
-  // ---------- Palabra gigante del pie ----------
-  const fw = $$('.foot-word span');
-  if (fw.length && motion && fx.on('E11')) gsap.fromTo(fw, { yPercent: 100 }, { yPercent: 0, ease: 'none', stagger: 0.04, scrollTrigger: { trigger: '.foot', start: 'top 85%', end: 'bottom bottom', scrub: 0.8 } });
-
   // ---------- Preguntas: apertura suave ----------
   $$('.faq-item').forEach((d) => {
     const sum = $('summary', d);
@@ -335,7 +309,6 @@ function boot() {
   safe('el mazo', () => initGavel(ctx));
   safe('el anillo de casos', () => initRing(ctx));
   safe('la constelación', () => initConstellation(ctx));
-  safe('los sellos', () => initStamps(ctx));
   safe('el pasillo de fases', () => initCorridor(ctx));
 
   // Destino de la dirección (#…) una vez montado todo

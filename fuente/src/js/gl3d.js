@@ -194,7 +194,8 @@ function program(gl, vs, fs) {
 export const lin = (hex) => { const h = String(hex).trim().replace('#', ''); return [0, 2, 4].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)); };
 
 // ---------- Escena ----------
-export function createRenderer(canvas) {
+// maxDpr limita la resolución (menos píxeles que sombrear = más fluidez en pantallas de alta densidad)
+export function createRenderer(canvas, { maxDpr = 1.75 } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl) return null;
   const P = program(gl, VS, FS);
@@ -268,8 +269,10 @@ export function createRenderer(canvas) {
   };
 
   let W = 1, H = 1;
+  let q = 1; // calidad (0,5…1): la baja quien dibuja si el equipo no llega a 60 fotogramas por segundo
+  const quality = (k) => { q = Math.max(0.5, Math.min(1, k)); };
   const size = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr) * q;
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (w !== W || h !== H) { W = canvas.width = w; H = canvas.height = h; }
@@ -333,5 +336,5 @@ export function createRenderer(canvas) {
     gl.bindVertexArray(null);
   };
 
-  return { gl, mesh, size, draw, burst, lost: () => gl.isContextLost() };
+  return { gl, mesh, size, draw, burst, quality, lost: () => gl.isContextLost() };
 }

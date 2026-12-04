@@ -1,6 +1,6 @@
-// Portada: fondo de seda en WebGL con los colores de la paleta, escenario en 3D que sigue al ratón, esfera de las
-// 2 horas de chat y fichas que se abren al bajar. Si algo no está disponible, queda el fondo en CSS y todo quieto.
-import { $, $$, onVisible, clamp } from './util.js';
+// Portada: fondo de seda en WebGL con los colores de la paleta (E01) y, al bajar, el texto y la balanza se alejan un
+// poco. La balanza 3D del escenario está en balanza.js. Si algo no está disponible, queda el fondo en CSS.
+import { $, onVisible } from './util.js';
 
 const VERT = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 const FRAG = `precision mediump float;
@@ -90,8 +90,8 @@ function silk(canvas, hero, ctx) {
   const frame = () => {
     if (!running) return;
     const now = performance.now();
-    // En táctil basta con 30 fotogramas por segundo
-    if (ctx.fine || now - last > 32) { last = now; time = (now - t0) / 1000; draw(); }
+    // 30 fotogramas por segundo bastan (la seda se mueve despacio) y dejan sitio a la balanza 3D de delante
+    if (now - last > 31) { last = now; time = (now - t0) / 1000; draw(); }
     requestAnimationFrame(frame);
   };
   const play = (on) => {
@@ -105,93 +105,27 @@ function silk(canvas, hero, ctx) {
 }
 
 export function initHero(ctx) {
-  const { gsap, motion, fine, ST } = ctx;
+  const { gsap, motion, ST, fx } = ctx;
   const hero = $('.hero');
   if (!hero) return;
-  const stage = $('.hero-stage', hero);
-  const rig = $('.stage-rig', hero);
-  const dial = $('.dial', hero);
-  const cards = $$('.fc', hero);
-  const off = (on) => hero.classList.toggle('off', !on);
-
-  // ---------- Esfera de 2 horas: cuenta atrás en tiempo real y aguja de segundos ----------
-  const cd = $('[data-countdown]', hero);
-  const arc = $('.dial-arc', hero);
-  const hand = $('.dial-hand', hero);
-  const total = cd ? Number(cd.dataset.countdown) : 7200;
-  const started = Date.now();
-  let left = total;
-  const fmt = (s) => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  const tick = () => {
-    left = total - Math.floor((Date.now() - started) / 1000) % total;
-    if (cd) cd.textContent = fmt(left);
-    if (arc && !arc._intro) arc.style.setProperty('--p', (left / total).toFixed(4));
-  };
-  let clock = 0;
-  const runClock = (on) => { clearInterval(clock); if (on) { tick(); clock = setInterval(tick, 1000); } };
-  // Aguja: una vuelta por minuto, suave
-  let handTw = null;
-  if (motion && hand) handTw = gsap.fromTo(hand, { rotation: 180 }, { rotation: 540, duration: 60, ease: 'none', repeat: -1 });
 
   // ---------- Fondo WebGL ----------
   let gl = null;
-  if (motion && (!ctx.fx || ctx.fx.on('E01'))) {
+  if (motion && (!fx || fx.on('E01'))) {
     const canvas = $('.hero-gl', hero);
     try { gl = canvas ? silk(canvas, hero, ctx) : null; } catch (e) { gl = null; }
   }
+  // Fuera de la vista (o con la pestaña oculta) no se dibuja nada y se paran las animaciones en CSS de la portada
+  let seen = true;
+  const run = () => { if (gl) gl.play(seen && !document.hidden); };
+  onVisible(hero, (v) => { seen = v; hero.classList.toggle('off', !v); run(); }, '0px');
+  document.addEventListener('visibilitychange', run);
 
-  onVisible(hero, (v) => {
-    off(v);
-    runClock(v);
-    if (gl) gl.play(v);
-    if (handTw) (v ? handTw.play() : handTw.pause());
-  }, '0px');
-  document.addEventListener('visibilitychange', () => {
-    const v = !document.hidden && hero.getBoundingClientRect().bottom > 0;
-    if (gl) gl.play(v);
-    runClock(v);
-  });
-
-  if (!motion) { tick(); return; }
-
-  // ---------- Entrada del escenario ----------
-  gsap.set(rig, { autoAlpha: 1 });
-  if (arc) {
-    arc._intro = true;
-    const o = { p: 0 };
-    gsap.to(o, { p: total / total, duration: 1.8, ease: 'expo.inOut', delay: 0.25 + (ctx.introDelay || 0), onUpdate: () => arc.style.setProperty('--p', o.p.toFixed(4)), onComplete: () => { arc._intro = false; tick(); } });
-  }
-  if (dial) {
-    // El centrado de la esfera va en porcentaje para que siga centrada si cambia el tamaño de la ventana
-    gsap.set(dial, { xPercent: -50, yPercent: -50, x: 0, y: 0 });
-    gsap.from(dial, { scale: 0.7, rotation: -40, autoAlpha: 0, duration: 1.6, ease: 'expo.out', delay: 0.1 + (ctx.introDelay || 0) });
-  }
-  if (cards.length) gsap.from(cards, { autoAlpha: 0, y: 90, z: -260, rotationX: 24, duration: 1.5, ease: 'expo.out', stagger: 0.11, delay: 0.3 + (ctx.introDelay || 0) });
-
-  // ---------- El escenario sigue al ratón ----------
-  const e02 = !ctx.fx || ctx.fx.on('E02');
-  if (fine && stage && e02) {
-    const rx = gsap.quickTo(rig, 'rotationX', { duration: 1.1, ease: 'power3' });
-    const ry = gsap.quickTo(rig, 'rotationY', { duration: 1.1, ease: 'power3' });
-    hero.addEventListener('pointermove', (e) => {
-      const r = stage.getBoundingClientRect();
-      const x = clamp((e.clientX - (r.left + r.width / 2)) / innerWidth, -0.5, 0.5);
-      const y = clamp((e.clientY - (r.top + r.height / 2)) / innerHeight, -0.5, 0.5);
-      ry(x * 18);
-      rx(-y * 12);
-    }, { passive: true });
-    hero.addEventListener('pointerleave', () => { rx(0); ry(0); });
-  }
-
-  // ---------- Al bajar, las fichas se abren y el escenario se aleja ----------
-  if (ST && stage && e02) {
-    const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.7 } });
-    tl.to(rig, { yPercent: -12, scale: 0.94, ease: 'none' }, 0);
-    const spread = [[-70, -40, -8], [80, -10, 10], [-50, 60, 6], [60, -70, -12]];
-    cards.forEach((c, i) => {
-      const [x, y, r] = spread[i % spread.length];
-      tl.to(c, { xPercent: x, yPercent: y, rotationZ: r, ease: 'none' }, 0);
-    });
-    tl.to($('.hero-copy', hero), { yPercent: -10, autoAlpha: 0.25, ease: 'none' }, 0);
-  }
+  // ---------- Al bajar, el texto y la balanza se alejan (solo transformaciones y opacidad) ----------
+  if (!motion || !ST) return;
+  const stage = $('.hero-stage', hero);
+  const copy = $('.hero-copy', hero);
+  const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6 } });
+  if (stage) tl.to(stage, { yPercent: -8, scale: 0.94, ease: 'none' }, 0);
+  if (copy) tl.to(copy, { yPercent: -10, autoAlpha: 0.25, ease: 'none' }, 0);
 }
