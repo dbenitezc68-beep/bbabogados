@@ -2,25 +2,17 @@
 import { SITE, SERVICES, STEPS, FEATURES, FAQ, REVIEWS, PRINCIPLES, PRICE } from '../site.mjs';
 import { esc, icon, mark, serviceCard, faqList, finalCta, faqLd, serviceLd } from '../layout.mjs';
 
-// Balanza de la portada en SVG: es lo que se ve sin JavaScript, sin WebGL o con la animación A01 apagada.
-// Misma figura que la 3D ya en equilibrio: «Su problema» en un plato y, en el otro, los cuatro pesos del despacho
-// (dos delante y dos detrás, todos dentro del plato).
-const heroScale = () => {
-  const weight = (x, y, k, cls) => `<g class="${cls}" transform="translate(${x} ${y}) scale(${k})"><path d="M-25 0 -23 -22Q-22 -27 -16 -28H16Q22 -27 23 -22L25 0Z"/><path d="M-9 -28Q-10 -36 -5 -38H5Q10 -36 9 -28Z"/><circle cy="-41" r="5"/></g>`;
-  const pan = (x) => `<path class="hs-rod" d="M${x} 126 ${x - 60} 300M${x} 126 ${x + 60} 300M${x} 126 ${x} 294"/><path class="hs-pan" d="M${x - 66} 300Q${x} 340 ${x + 66} 300Z"/><circle class="hs-metal" cx="${x}" cy="122" r="8"/>`;
-  return `<svg class="hero-scale" viewBox="0 0 600 520" aria-hidden="true" focusable="false">
-    <defs><radialGradient id="hsHalo"><stop offset="0" stop-color="var(--accent)" stop-opacity=".42"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient></defs>
-    <ellipse cx="300" cy="462" rx="250" ry="40" fill="url(#hsHalo)"/>
-    <ellipse class="hs-metal" cx="300" cy="452" rx="118" ry="20"/><ellipse class="hs-metal hs-2" cx="300" cy="440" rx="92" ry="15"/><ellipse class="hs-metal" cx="300" cy="431" rx="56" ry="10"/>
-    <path class="hs-metal" d="M294 430V134h12v296Z"/>
-    <path class="hs-acc" d="M297 112 300 34l3 78Z"/>
-    <path class="hs-metal" d="M96 119 300 113 504 119v6L300 131 96 125Z"/>
-    <circle class="hs-acc" cx="300" cy="122" r="11"/>
-    ${pan(100)}${pan(500)}
-    ${weight(100, 300, 1.15, 'hs-b')}
-    ${weight(483, 293, 0.64, 'hs-a')}${weight(517, 293, 0.64, 'hs-a')}${weight(473, 300, 0.7, 'hs-a')}${weight(527, 300, 0.7, 'hs-a')}
-  </svg>`;
-};
+// Balanza de la portada: una foto de estudio recortada (latón pulido, fondo transparente). balanza.js le da el efecto
+// (entrada, flotación, inclinación con el ratón y brillo que recorre el metal). Sin JavaScript se ve la foto quieta.
+const BALANZA = { src: 'assets/img/balanza.webp', w: 1285, h: 1400 };
+const heroScale = () => `<div class="sp" data-scale-photo style="--sp-src:url('${BALANZA.src}')">
+      <i class="sp-halo"></i>
+      <div class="sp-tilt"><div class="sp-float">
+        <img class="sp-img" src="${BALANZA.src}" width="${BALANZA.w}" height="${BALANZA.h}" alt="" decoding="async" fetchpriority="high">
+        <i class="sp-glint"></i><i class="sp-sweep"></i>
+      </div></div>
+      <i class="sp-shadow"></i>
+    </div>`;
 
 export const stepIcon = ['user', 'doc', 'check', 'chat', 'lock', 'card', 'doc', 'invoice'];
 
@@ -69,8 +61,6 @@ export function home() {
     </div>
     <div class="hero-stage" aria-hidden="true">
       ${heroScale()}
-      <canvas class="scale-gl"></canvas>
-      <div class="scale-tags">${['Su problema', 'Estudio', 'Chat 2 h', 'Informe', 'Siguientes pasos'].map((t, i) => `<span class="scale-tag mono${i ? '' : ' is-b'}" data-tag="${i}">${t}</span>`).join('')}<i class="scale-ring"></i></div>
     </div>
   </div>
   <div class="wrap hero-foot">
