@@ -121,6 +121,8 @@ wr('assets/web/styles.css', css);
 const bal3d = (await build({ entryPoints: [path.join(fuente, 'src/js/balanza3d.js')], nodePaths: [path.join(tools, 'node_modules')], bundle: true, format: 'iife', target: ['es2020'], minify: true, legalComments: 'none', write: false, logLevel: 'warning' })).outputFiles[0].text;
 wr('assets/web/balanza3d.js', bal3d);
 globalThis.ALB_BAL3D = `assets/web/balanza3d.js?v=${hash(bal3d)}`;
+// Modelo de la balanza (se genera con fuente/modelos/balanza; aquí solo se le pone la huella para la caché)
+globalThis.ALB_BALGLB = `assets/models/balanza.glb?v=${hash(fs.readFileSync(path.join(site, 'assets/models/balanza.glb')))}`;
 const assetsFor = (p) => ({
   css: `assets/web/styles.css?v=${hash(css)}`,
   js: `assets/web/app.js?v=${hash(js)}`,

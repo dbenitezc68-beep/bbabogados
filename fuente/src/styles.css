@@ -267,18 +267,28 @@ html.js-motion .hero-lede { animation: heroSlide 1.25s var(--ease) .14s both; }
 /* El escenario de la portada: balanza 3D de plata con pesos (balanza3d.js, efecto A01). Hasta que el 3D está listo, sin
    WebGL, sin JavaScript o sin el efecto se ve una imagen fija de la misma balanza */
 .hero-stage { position: relative; height: min(640px, 76svh); }
-.b3 { position: absolute; inset: -6% -10% -2%; pointer-events: none; }
-@media (min-width: 981px) { .b3 { left: -118%; } .b3-poster { left: 51.754%; width: 48.246%; object-fit: fill; } }
+.b3 { position: absolute; inset: -6% -10% -2%; pointer-events: none; container-type: size; }
 .b3-poster, .b3-gl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* En ancho el lienzo se alarga por detrás del texto; la imagen fija ocupa solo el sitio de la balanza */
+@media (min-width: 981px) { .b3 { left: -118%; } .b3 .b3-poster { left: 46.491%; width: 53.509%; object-fit: fill; } }
 .b3-gl { opacity: 0; transition: opacity .6s var(--ease); }
 .b3.is-ready .b3-gl { opacity: 1; }
 .b3.is-ready .b3-poster { opacity: 0; transition: opacity .6s var(--ease); }
 .b3-cards { position: absolute; inset: 0; pointer-events: none; }
-.b3-card { position: absolute; left: 0; top: 0; margin: 0; display: grid; gap: .1rem; padding: .55rem .85rem; min-width: 9.5rem; border: 1px solid color-mix(in srgb, var(--accent-line) 55%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--night) 72%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .7); opacity: 0; }
-.b3-card b { font-family: var(--f-display); font-weight: 500; font-size: clamp(1.35rem, 2vw, 1.8rem); line-height: 1.05; color: var(--accent-line); }
-.b3-card span { font-size: max(.74rem, var(--fs-min)); line-height: 1.3; color: var(--chalk2, var(--chalk)); }
-.b3-card[data-side="b"] { text-align: center; justify-items: center; }
-.b3-card[data-side="l"] { text-align: right; justify-items: end; }
+.b3-card { position: absolute; left: 0; top: 0; margin: 0; padding: .5rem .9rem .55rem; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--accent-line) 50%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--night) 70%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .7); opacity: 0; }
+.b3-card b { display: block; font-family: var(--f-display); font-weight: 520; font-size: clamp(.95rem, 1.25vw, 1.15rem); letter-spacing: .08em; line-height: 1; color: var(--accent-line); }
+/* Sin 3D (sin JavaScript, sin WebGL, con «reducir movimiento» o con el efecto apagado) los rótulos quedan quietos bajo
+   los platos de la imagen fija; --px/--py son su sitio en la imagen (se miden al hacerla) */
+.b3-card[data-w="0"] { --px: .2152; --py: .5738; }
+.b3-card[data-w="1"] { --px: .8144; --py: .5901; }
+html:not(.js) .b3-card, .js-reduced .b3-card, .no-A01 .b3-card, .b3.is-still .b3-card {
+  --bw: min(100cqw, 100cqh * .9016); --bh: calc(var(--bw) / .9016);
+  opacity: 1; transform: translate(-50%, 0);
+  left: calc((100cqw - var(--bw)) / 2 + var(--px) * var(--bw)); top: calc((100cqh - var(--bh)) / 2 + var(--py) * var(--bh) + 10px);
+}
+@media (min-width: 981px) {
+  html:not(.js) .b3-card, .js-reduced .b3-card, .no-A01 .b3-card, .b3.is-still .b3-card { left: calc(46.491cqw + var(--px) * 53.509cqw); top: calc(var(--py) * 100cqh + 10px); }
+}
 @keyframes scaleRing { from { opacity: .9; transform: scale(.1); } to { opacity: 0; transform: scale(3.2); } }
 .hero.off .live-dot::after, .hero.off .scroll-cue i::after, .off .bub-typing i { animation-play-state: paused !important; }
 .bub { max-width: 88%; padding: .5rem .75rem; border-radius: 14px; margin-bottom: .45rem; font-size: .84rem; }
@@ -889,9 +899,8 @@ html.js-motion .form-done .stamp { animation: stampIn .7s var(--ease) both; }
   .hero { min-height: 0; }
   .hero-t { font-size: clamp(2.7rem, 12.4vw, 4.2rem); }
   .hero-stage { height: min(440px, 112vw); margin-top: 0; }
-  .b3-card { min-width: 0; padding: .4rem .6rem; }
-  .b3-card b { font-size: 1.05rem; }
-  .b3-card span { font-size: max(.64rem, var(--fs-min)); }
+  .b3-card { padding: .4rem .7rem .45rem; white-space: normal; max-width: 7.6rem; text-align: center; border-radius: 14px; }
+  .b3-card b { font-size: max(.72rem, var(--fs-min)); letter-spacing: .06em; line-height: 1.15; }
   .hero-foot { flex-direction: column; align-items: flex-start; }
   .scroll-cue { display: none; }
   .shop-grid, .shop-grid-3, .feat-grid, .case-grid, .mat-grid, .princ-grid, .incl-cols, .dash-grid { grid-template-columns: minmax(0, 1fr); }
