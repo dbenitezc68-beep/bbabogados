@@ -117,6 +117,10 @@ const cssSrc = [...faces, fs.readFileSync(nm('lenis/dist/lenis.css'), 'utf8'), p
 const css = (await transform(cssSrc, { loader: 'css', minify: true, logLevel: 'warning' })).code;
 wr('assets/web/app.js', js);
 wr('assets/web/styles.css', css);
+// Balanza 3D de la portada (Three.js): paquete aparte que la portada carga después del primer pintado
+const bal3d = (await build({ entryPoints: [path.join(fuente, 'src/js/balanza3d.js')], nodePaths: [path.join(tools, 'node_modules')], bundle: true, format: 'iife', target: ['es2020'], minify: true, legalComments: 'none', write: false, logLevel: 'warning' })).outputFiles[0].text;
+wr('assets/web/balanza3d.js', bal3d);
+globalThis.ALB_BAL3D = `assets/web/balanza3d.js?v=${hash(bal3d)}`;
 const assetsFor = (p) => ({
   css: `assets/web/styles.css?v=${hash(css)}`,
   js: `assets/web/app.js?v=${hash(js)}`,
@@ -127,7 +131,7 @@ const assetsFor = (p) => ({
 
 // ---------- 5. Páginas ----------
 const PAGES = [home(), consultas(), ...products(), areas(), despacho(), contacto(), areaCliente(), despachoDocs(), avisoLegal(), privacidad(), notFound()];
-const sizes = [];
+const sizes = [`balanza3d.js ${(bal3d.length / 1024).toFixed(0)} KB`];
 for (const p of PAGES) {
   let out = page(p, assetsFor(p));
   // La 404 puede servirse en cualquier ruta: sus enlaces internos van desde la raíz

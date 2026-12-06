@@ -2,27 +2,20 @@
 import { SITE, SERVICES, STEPS, FEATURES, FAQ, REVIEWS, PRINCIPLES, PRICE } from '../site.mjs';
 import { esc, icon, mark, serviceCard, faqList, finalCta, faqLd, serviceLd } from '../layout.mjs';
 
-// Balanza de la portada: foto de estudio de una balanza de plata, recortada y separada en cinco piezas (brazo, platos,
-// columna y base). balanza.js (efecto A01) las monta al abrir la web y, al bajar, la despieza como un plano de montaje
-// con el nombre de cada pieza. Sin JavaScript, con «reducir movimiento» o con el efecto apagado se ve la foto entera.
-// Medidas en píxeles de la foto entera (1285 × 1400): caja de cada pieza [x, y, ancho, alto].
-const BAL = { w: 1285, h: 1400, full: 'assets/img/balanza-plata.webp' };
-export const BAL_PARTS = [
-  { id: 'base', box: [351, 1044, 672, 316], tag: `${SITE.years} años de despacho` },
-  { id: 'columna', box: [540, 200, 200, 890], tag: 'Secreto profesional' },
-  { id: 'plato-izq', box: [40, 200, 457, 689], tag: 'Su caso' },
-  { id: 'plato-der', box: [761, 200, 485, 686], tag: 'Nuestra respuesta' },
-  { id: 'brazo', box: [238, 40, 807, 204], tag: 'Criterio jurídico' },
+// Balanza de la portada: balanza 3D de plata (balanza3d.js, con Three.js; efecto A01) con cinco pesos en los platos.
+// Al bajar, los pesos salen y cada uno muestra un dato del despacho. Mientras carga, sin WebGL, sin JavaScript o con el
+// efecto apagado se ve una imagen fija de la misma balanza. Los datos van en el orden de los pesos de balanza3d.js.
+export const BAL_WEIGHTS = [
+  { n: `${SITE.years}`, t: 'años de experiencia' },
+  { n: `${SITE.price} €`, t: '+ IVA, honorario cerrado' },
+  { n: '2 h', t: 'de chat con su abogado' },
+  { n: '2 h', t: 'para su informe por escrito' },
+  { n: '100 %', t: 'secreto profesional' },
 ];
-const pct = (v, t) => `${((v / t) * 100).toFixed(3)}%`;
-const heroScale = () => `<div class="sp" data-scale-photo>
-      <i class="sp-halo"></i>
-      <div class="sp-tilt"><div class="sp-float"><div class="sp-box">
-        <img class="sp-full" src="${BAL.full}" width="${BAL.w}" height="${BAL.h}" alt="" decoding="async" fetchpriority="high">
-        ${BAL_PARTS.map(({ id, box: [x, y, w, h] }) => `<img class="sp-part" data-part="${id}" src="assets/img/balanza-${id}.webp" width="${w}" height="${h}" alt="" decoding="async" style="left:${pct(x, BAL.w)};top:${pct(y, BAL.h)};width:${pct(w, BAL.w)}">`).join('')}
-        ${BAL_PARTS.map(({ id, tag }) => `<span class="sp-tag mono" data-tag="${id}"><i></i>${esc(tag)}</span>`).join('')}
-      </div></div></div>
-      <i class="sp-shadow"></i>
+const heroScale = () => `<div class="b3" data-balanza3d data-src="${globalThis.ALB_BAL3D || 'assets/web/balanza3d.js'}">
+      <img class="b3-poster" src="assets/img/balanza-3d.webp" width="1124" height="1382" alt="" decoding="async" fetchpriority="high">
+      <canvas class="b3-gl"></canvas>
+      <div class="b3-cards">${BAL_WEIGHTS.map((w, i) => `<p class="b3-card" data-w="${i}"><b>${esc(w.n)}</b><span>${esc(w.t)}</span></p>`).join('')}</div>
     </div>`;
 
 export const stepIcon = ['user', 'doc', 'check', 'chat', 'lock', 'card', 'doc', 'invoice'];
