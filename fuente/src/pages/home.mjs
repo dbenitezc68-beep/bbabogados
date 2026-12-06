@@ -2,15 +2,26 @@
 import { SITE, SERVICES, STEPS, FEATURES, FAQ, REVIEWS, PRINCIPLES, PRICE } from '../site.mjs';
 import { esc, icon, mark, serviceCard, faqList, finalCta, faqLd, serviceLd } from '../layout.mjs';
 
-// Balanza de la portada: una foto de estudio recortada (latón pulido, fondo transparente). balanza.js le da el efecto
-// (entrada, flotación, inclinación con el ratón y brillo que recorre el metal). Sin JavaScript se ve la foto quieta.
-const BALANZA = { src: 'assets/img/balanza.webp', w: 1285, h: 1400 };
-const heroScale = () => `<div class="sp" data-scale-photo style="--sp-src:url('${BALANZA.src}')">
+// Balanza de la portada: foto de estudio de una balanza de plata, recortada y separada en cinco piezas (brazo, platos,
+// columna y base). balanza.js (efecto A01) las monta al abrir la web y, al bajar, la despieza como un plano de montaje
+// con el nombre de cada pieza. Sin JavaScript, con «reducir movimiento» o con el efecto apagado se ve la foto entera.
+// Medidas en píxeles de la foto entera (1285 × 1400): caja de cada pieza [x, y, ancho, alto].
+const BAL = { w: 1285, h: 1400, full: 'assets/img/balanza-plata.webp' };
+export const BAL_PARTS = [
+  { id: 'base', box: [351, 1044, 672, 316], tag: `${SITE.years} años de despacho` },
+  { id: 'columna', box: [540, 200, 200, 890], tag: 'Secreto profesional' },
+  { id: 'plato-izq', box: [40, 200, 457, 689], tag: 'Su caso' },
+  { id: 'plato-der', box: [761, 200, 485, 686], tag: 'Nuestra respuesta' },
+  { id: 'brazo', box: [238, 40, 807, 204], tag: 'Criterio jurídico' },
+];
+const pct = (v, t) => `${((v / t) * 100).toFixed(3)}%`;
+const heroScale = () => `<div class="sp" data-scale-photo>
       <i class="sp-halo"></i>
-      <div class="sp-tilt"><div class="sp-float">
-        <img class="sp-img" src="${BALANZA.src}" width="${BALANZA.w}" height="${BALANZA.h}" alt="" decoding="async" fetchpriority="high">
-        <i class="sp-glint"></i><i class="sp-sweep"></i>
-      </div></div>
+      <div class="sp-tilt"><div class="sp-float"><div class="sp-box">
+        <img class="sp-full" src="${BAL.full}" width="${BAL.w}" height="${BAL.h}" alt="" decoding="async" fetchpriority="high">
+        ${BAL_PARTS.map(({ id, box: [x, y, w, h] }) => `<img class="sp-part" data-part="${id}" src="assets/img/balanza-${id}.webp" width="${w}" height="${h}" alt="" decoding="async" style="left:${pct(x, BAL.w)};top:${pct(y, BAL.h)};width:${pct(w, BAL.w)}">`).join('')}
+        ${BAL_PARTS.map(({ id, tag }) => `<span class="sp-tag mono" data-tag="${id}"><i></i>${esc(tag)}</span>`).join('')}
+      </div></div></div>
       <i class="sp-shadow"></i>
     </div>`;
 

@@ -273,7 +273,7 @@ export const NAV = [
 // apagar cada uno, probarlo y copiar un enlace con la selección (?fx=A01.A03…). Lo que se apague por defecto para
 // todos los visitantes se pone en FX_OFF. A = nuevas, E = las que ya tenía la web.
 export const FX = [
-  { id: 'A01', group: 'nuevas', name: 'Balanza realista en la entrada', where: 'Portada (entrada)', href: 'index.html', desc: 'Una balanza de latón fotografiada ocupa la entrada: aparece enfocándose, un destello recorre el metal y luego flota despacio. Con ratón se inclina hacia el puntero y un brillo sigue a la luz; al pulsarla vuelve el destello. Apagada, queda la foto quieta.' },
+  { id: 'A01', group: 'nuevas', name: 'Balanza de plata en piezas', where: 'Portada (entrada)', href: 'index.html', desc: 'Una balanza de plata fotografiada, en cinco piezas: al abrir la web se montan una tras otra y, al bajar, la portada se queda fija y la balanza se despieza con el nombre de cada pieza. Con ratón se inclina; al pulsarla, las piezas saltan. Apagada, queda la foto entera.' },
   { id: 'A02', group: 'nuevas', name: 'Anillo 3D de casos', where: 'Portada', href: 'index.html#casos', desc: 'Los 16 casos más frecuentes giran en un anillo que se arrastra con inercia y se encaja solo. Cada tarjeta lleva a su consulta.' },
   { id: 'A03', group: 'nuevas', name: 'Tarjetas holográficas', where: 'Tienda', href: 'consultas.html#catalogo', desc: 'Las fichas de consulta se inclinan hacia el ratón con reflejo de luz, brillo tornasolado y un borde de luz que gira.' },
   { id: 'A05', group: 'nuevas', name: 'Rótulos que se descifran', where: 'Toda la web', href: 'index.html#catalogo', desc: 'Los rótulos pequeños aparecen descifrándose letra a letra, como en un terminal.' },
