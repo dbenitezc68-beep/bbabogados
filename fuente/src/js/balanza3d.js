@@ -53,6 +53,7 @@ function bakedMaterial(key, params, look) {
     // letras grabadas (B del color de vértice): esmalte negro en el latón, hierro pulido en las pesas de hierro
     uFill: { value: new Color(...(look.fill || [0, 0, 0])) }, uFillK: { value: look.fill ? 1 : 0 },
     uFillRough: { value: look.fillRough ?? 0.3 }, uFillMetal: { value: look.fillMetal ?? 0 },
+    uBump: { value: look.bump || 0 }, // grano de fundición (solo el hierro)
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
@@ -61,7 +62,7 @@ function bakedMaterial(key, params, look) {
       .replace('#include <common>', '#include <common>\nattribute vec3 aData;\nvarying vec3 vData;\nvarying vec3 vObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvData = aData;\nvObj = position;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vData;\nvarying vec3 vObj;\nuniform vec3 uTarnish, uEdge;\nuniform float uAO, uEdgeK, uCavRough, uPolish, uNoise, uOcc;\nuniform vec3 uFill;\nuniform float uFillK, uFillRough, uFillMetal;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vData;\nvarying vec3 vObj;\nuniform vec3 uTarnish, uEdge;\nuniform float uAO, uEdgeK, uCavRough, uPolish, uNoise, uOcc;\nuniform vec3 uFill;\nuniform float uFillK, uFillRough, uFillMetal, uBump;\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   float albAo = vData.r;
   float albCv = vData.g * 2.0 - 1.0;
@@ -74,6 +75,15 @@ function bakedMaterial(key, params, look) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = clamp(roughnessFactor + albCav * uCavRough - smoothstep(0.0, 0.5, albCv) * uPolish + (albSm - 0.5) * uNoise, 0.035, 1.0);
   roughnessFactor = mix(roughnessFactor, uFillRough, albMask);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  if (uBump > 0.0) {
+    float albG = (albN(vObj * 70.0) * 0.7 + albN(vObj * 160.0) * 0.3) * uBump * (1.0 - smoothstep(0.3, 0.7, vData.b));
+    vec3 albSx = normalize(dFdx(-vViewPosition)); vec3 albSy = normalize(dFdy(-vViewPosition));
+    vec3 albR1 = cross(albSy, normal); vec3 albR2 = cross(normal, albSx);
+    float albDet = dot(albSx, albR1) * faceDirection;
+    vec3 albGr = sign(albDet) * (dFdx(albG) * albR1 + dFdy(albG) * albR2);
+    normal = normalize(abs(albDet) * normal - albGr);
+  }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
   metalnessFactor = mix(metalnessFactor, uFillMetal, smoothstep(0.3, 0.7, vData.b) * uFillK);`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -153,8 +163,8 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
 
   const silver = bakedMaterial('ag', { color: 0xf2efe9, metalness: 1, roughness: 0.16 },
     { tarnish: [0.2, 0.19, 0.18], edge: [1, 1, 1], ao: 0.85, edgeK: 0.25, cavRough: 0.28, polish: 0.08, noise: 0.08, occ: 0.92 });
-  const iron = bakedMaterial('fe', { color: 0x262528, metalness: 0.7, roughness: 0.5 },
-    { tarnish: [0.075, 0.055, 0.045], edge: [0.62, 0.6, 0.58], ao: 0.7, edgeK: 0.85, cavRough: 0.2, polish: 0.3, noise: 0.22, occ: 0.85, fill: [0.8, 0.79, 0.77], fillRough: 0.22, fillMetal: 1 });
+  const iron = bakedMaterial('fe', { color: 0x34322f, metalness: 0.62, roughness: 0.6 },
+    { tarnish: [0.075, 0.055, 0.045], edge: [0.6, 0.58, 0.56], ao: 0.7, edgeK: 0.7, cavRough: 0.15, polish: 0.2, noise: 0.18, occ: 0.85, fill: [0.8, 0.79, 0.77], fillRough: 0.22, fillMetal: 1, bump: 0.08 });
   const brass = bakedMaterial('cu', { color: 0xe9bf74, metalness: 1, roughness: 0.17 },
     { tarnish: [0.32, 0.2, 0.08], edge: [1, 0.9, 0.7], ao: 0.8, edgeK: 0.25, cavRough: 0.25, polish: 0.08, noise: 0.1, occ: 0.92, fill: [0.018, 0.016, 0.014], fillRough: 0.28, fillMetal: 0 });
   const mats = { silver, iron, brass };

@@ -542,10 +542,11 @@ def iron_weight(R, H, words=None):
         bead = np.exp(-((Y - 0.06) / 0.008) ** 2) * side * 0.006
         return R_ + bead, Y
     p.add(*lathe(prof, 128, cast))
+    t = None
     if words:
         v, f = text_mesh(words, 0.088, 0.012, 0.0016, 1.06, 0.9)
-        p.add(wrap_text(v, R - 0.006, H * 0.56, 0.0), f, weld=False, mask=1.0)
-    return p
+        t = Part().add(wrap_text(v, R - 0.006, H * 0.56, 0.0), f, weld=False, mask=1.0)
+    return p, t
 
 
 def brass_weight(R=0.35, words=None):
@@ -558,10 +559,11 @@ def brass_weight(R=0.35, words=None):
            [0.05, H + 0.285], [0.03, H + 0.305], [0, H + 0.31]]
     prof = profile(pts, 3, 0.009)
     p.add(*lathe(prof, 128))
+    t = None
     if words:
         v, f = text_mesh(words, 0.082, 0.011, 0.0015, 1.06, 0.92)
-        p.add(wrap_text(v, R - 0.003, 0.285, 0.0), f, weld=False, mask=1.0)
-    return p
+        t = Part().add(wrap_text(v, R - 0.003, 0.285, 0.0), f, weld=False, mask=1.0)
+    return p, t
 
 
 # ================================================================ montaje
@@ -576,18 +578,21 @@ for side, name in ((-1, 'panL'), (1, 'panR')):
     hang = np.array([side * ARM, PIVOT_Y + HANG_Y, 0])
     pp.V = [V + hang]
     pans.append(pp.build(name, M_SILVER, hang))
-weights = [
-    iron_weight(0.4, 0.34, 'SUS\nPROBLEMAS').build('w_prob1', M_IRON),
-    iron_weight(0.32, 0.26).build('w_prob2', M_IRON),
-    iron_weight(0.25, 0.2).build('w_prob3', M_IRON),
-    brass_weight(0.4, 'NUESTRAS\nSOLUCIONES').build('w_sol', M_BRASS),
-]
+# Las letras se hacen aparte para hornear: así no ensucian de oclusión el cuerpo de la pesa (luego se unen)
+weights, texts = [], {}
+for name, (body, txt), mat in [('w_prob1', iron_weight(0.4, 0.34, 'SUS\nPROBLEMAS'), M_IRON),
+                               ('w_prob2', iron_weight(0.32, 0.26), M_IRON),
+                               ('w_prob3', iron_weight(0.25, 0.2), M_IRON),
+                               ('w_sol', brass_weight(0.4, 'NUESTRAS\nSOLUCIONES'), M_BRASS)]:
+    ob = body.build(name, mat); weights.append(ob)
+    if txt: texts[ob] = txt.build(name + '_txt', mat)
 # Pesas colocadas en los platos (solo para la vista previa; en la web las mueve el código)
 floorY = PIVOT_Y + HANG_Y + PAN_Y + 0.032
 stack = 0
 for w, h in zip(weights[:3], (0.34, 0.26, 0.2)):
     w.location = Vector(to_bl(np.array([-ARM, floorY + stack, 0])).tolist()); stack += h - 0.014
 weights[3].location = Vector(to_bl(np.array([ARM, floorY, 0])).tolist())
+for w, t in texts.items(): t.location = w.location.copy()
 
 # ---------------------------------------------------------------- horneado de oclusión y curvatura
 def curvature(me):
@@ -631,7 +636,10 @@ if not NOBAKE:
     gm = bpy.data.meshes.new('ground')
     gm.from_pydata(to_bl(np.array([[-4, 0, -4], [4, 0, -4], [4, 0, 4], [-4, 0, 4]])).tolist(), [], [[0, 1, 2, 3]])
     ground = bpy.data.objects.new('ground', gm); SC.collection.objects.link(ground)
-    groups = [([base, beam] + pans, [ground, base, beam] + pans)] + [([w], [w]) for w in weights]
+    groups = [([base, beam] + pans, [ground, base, beam] + pans)]
+    for w in weights:
+        groups.append(([w], [w]))                                  # cuerpo, sin sus letras
+        if w in texts: groups.append(([texts[w]], [w, texts[w]]))  # letras, con el cuerpo
     for targets, visible in groups:
         for ob in SC.collection.objects: ob.hide_render = ob not in visible
         for ob in targets:
@@ -646,8 +654,12 @@ if not NOBAKE:
     for ob in SC.collection.objects: ob.hide_render = False
     bpy.data.objects.remove(ground)
 else:
-    for ob in [base, beam] + pans + weights:
+    for ob in [base, beam] + pans + weights + list(texts.values()):
         set_colors(ob, np.ones(len(ob.data.vertices)))
+for w, t in texts.items():   # une las letras a su pesa
+    bpy.ops.object.select_all(action='DESELECT')
+    t.select_set(True); w.select_set(True); bpy.context.view_layer.objects.active = w
+    bpy.ops.object.join()
 
 # ---------------------------------------------------------------- exportación
 # Cada pieza se exporta con su origen en su propio eje (la cruz en el suyo, cada plato en su punto de cuelgue y cada
