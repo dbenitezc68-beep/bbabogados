@@ -61,18 +61,16 @@ A11, E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src
   `?fx=todas` y `?fx=ninguna` las encienden o apagan todas.
 - Para dejar la selección definitiva: poner en `FX_OFF` de `src/site.mjs` los códigos que se apagan y reconstruir.
   Ahora está vacía, así que están todas encendidas.
-- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna (la balanza de la entrada se dibuja quieta y
-  en equilibrio). Sin JavaScript, sin WebGL o con A01 apagada, la balanza de la entrada es un dibujo en SVG; el anillo
-  de casos es una fila de tarjetas y el pasillo de fases una rejilla.
+- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna. Sin JavaScript o con A01 apagada, la balanza
+  de la entrada es la foto quieta; el anillo de casos es una fila de tarjetas y el pasillo de fases una rejilla.
 
 ### Fluidez
 
-- La balanza 3D de la entrada (A01) solo dibuja mientras algo se mueve (pesos, cruz, chispas o el ratón) y se monta
-  después del primer pintado. Si el equipo no llega a 60 fotogramas por segundo, baja la resolución mientras se mueve
-  y vuelve a la completa al quedarse quieta.
-- La balanza y la seda del fondo (E01) preparan sus programas gráficos sin bloquear la página donde el navegador lo
-  permite (`KHR_parallel_shader_compile`; si no, esperan unos fotogramas antes de comprobarlos). Mientras tanto se ve
-  el dibujo en SVG o el fondo en CSS.
+- La balanza de la entrada (A01) es una foto recortada (`assets/img/balanza.webp`). Flota con una animación en CSS de
+  transformaciones y opacidad que se para fuera de la vista, y con ratón solo cambia variables CSS mientras se mueve.
+- La seda del fondo (E01) prepara su programa gráfico sin bloquear la página donde el navegador lo permite
+  (`KHR_parallel_shader_compile`; si no, espera unos fotogramas antes de comprobarlo). Mientras tanto se ve el fondo
+  en CSS.
 - La seda va a 30 fotogramas por segundo; la constelación (A09), también cuando ya está formada y nadie la toca. Nada
   se anima fuera de la vista ni con la pestaña oculta.
 - Se quitaron los titulares que respiran (A04): cambiar el grosor de las letras con el scroll era lo que más frenaba.
