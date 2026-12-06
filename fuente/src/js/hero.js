@@ -1,5 +1,5 @@
 // Portada: fondo de seda en WebGL con los colores de la paleta (E01) y, al bajar, el texto y la balanza se alejan un
-// poco. La balanza 3D del escenario está en balanza.js. Si algo no está disponible, queda el fondo en CSS.
+// poco. La balanza (foto con efecto) del escenario está en balanza.js. Si algo no está disponible, queda el fondo en CSS.
 import { $, onVisible, cssSize, pointerIn } from './util.js';
 import { whenCompiled } from './gl3d.js';
 
@@ -82,7 +82,7 @@ function silk(canvas, hero, ctx) {
   const frame = () => {
     if (!running) return;
     const now = performance.now();
-    // 30 fotogramas por segundo bastan (la seda se mueve despacio) y dejan sitio a la balanza 3D de delante
+    // 30 fotogramas por segundo bastan (la seda se mueve despacio) y dejan sitio a la balanza de delante
     if (now - last > 31) { last = now; time = (now - t0) / 1000; draw(); }
     requestAnimationFrame(frame);
   };
