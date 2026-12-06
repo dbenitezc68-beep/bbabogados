@@ -1,0 +1,22 @@
+{
+  "name": "albogred-web-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Construye y prueba la web de albogred (páginas .html de la raíz y assets/web) a partir de fuente/src",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node smoke.mjs",
+    "test:interact": "node interact.mjs",
+    "shots": "node shoot.mjs",
+    "icons": "node icons.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.2.8",
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "esbuild": "^0.28.2",
+    "gsap": "3.13.0",
+    "lenis": "1.3.26"
+  }
+}
