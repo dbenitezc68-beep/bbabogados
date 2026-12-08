@@ -7,7 +7,7 @@
 // con su rótulo. Solo dibuja mientras algo se mueve; fuera de pantalla no gasta nada.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, PMREMGenerator, Group, Mesh, MeshPhysicalMaterial, MeshBasicMaterial,
-  ShadowMaterial, PlaneGeometry, BoxGeometry, Vector3, Quaternion, Matrix4, Euler, Color, CanvasTexture,
+  ShadowMaterial, PlaneGeometry, BoxGeometry, Vector3, Quaternion, Euler, Color, CanvasTexture,
   DirectionalLight, SRGBColorSpace, NeutralToneMapping, MathUtils, BackSide, DoubleSide, PCFShadowMap,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -131,25 +131,39 @@ function studio() {
   return s;
 }
 
-export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src, introDelay = 0, onReady, onFail }) {
+// Cada paso pesado del arranque va en su propia tarea, para que la página siga respondiendo entre uno y otro
+const nextTask = () => new Promise((r) => setTimeout(r, 0));
+
+// context: el contexto WebGL 2 que ya ha creado balanza.js · data: promesa con el .glb, que se descarga a la vez que este
+// paquete (si no llega, se pide src) · scroll: { p, on } con el avance del fijado de la portada, que crea balanza.js
+export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero, copy, fine, scroll, introDelay = 0, onReady, onFail }) {
+  let failed = false; let raf = 0;
+  const fail = () => { if (failed) return; failed = true; cancelAnimationFrame(raf); raf = 0; if (onFail) onFail(); };
   let renderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { onFail && onFail(); return; }
-  const dprMax = fine ? 1.75 : 1.5;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprMax));
+    renderer = new WebGLRenderer({ canvas, context: context || undefined, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch (e) { fail(); return; }
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   const shadows = !!fine;
   renderer.shadowMap.enabled = shadows;
   renderer.shadowMap.type = PCFShadowMap;
+  // La sombra solo se vuelve a calcular cuando la balanza se mueve (no con la cámara ni con los rótulos), y mientras
+  // se mueve, un fotograma sí y otro no: es una sombra suave en el suelo y el retraso no se ve
+  renderer.shadowMap.autoUpdate = false;
+
+  // Resolución adaptable: si el equipo no llega a unos 38 fotogramas por segundo mientras la balanza se mueve, baja la
+  // resolución por pasos; al pararse vuelve a la máxima con un último fotograma nítido. Cada vez que arranca prueba un
+  // paso más arriba, por si la lentitud fue pasajera (la carga de la página, otra pestaña…)
+  const dprMax = Math.min(window.devicePixelRatio || 1, fine ? 1.75 : 1.5);
+  const LEVELS = [1, 0.8, 0.64, 0.5].map((k) => Math.max(0.6, dprMax * k)).filter((v, i, a) => i === 0 || v < a[i - 1]);
+  let lvl = 0; let dpr = 0;
+  const setDpr = (v) => { if (v !== dpr) { dpr = v; renderer.setPixelRatio(v); } };
+  setDpr(dprMax);
 
   const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(studio(), 0.015).texture;
   scene.environmentIntensity = 1.0;
-  pmrem.dispose();
   const camera = new PerspectiveCamera(26, 1, 0.1, 100);
   const key = new DirectionalLight(0xfff4e8, 2.4); key.position.set(-3, 12, 5);
   key.castShadow = shadows;
@@ -203,12 +217,15 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
   let t = 0; let introAt = -1; let scrollP = 0; let scrollS = 0;
   let tilt = 0; let vel = 0;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-  let raf = 0; let last = 0; let visible = true; let idle = 0; let loaded = false;
-  const tmp = new Vector3(); const tq = new Quaternion(); const tq2 = new Quaternion(); const te = new Euler(); const tm = new Matrix4();
+  let last = 0; let visible = true; let idle = 0; let loaded = false;
+  const tmp = new Vector3(); const tq = new Quaternion(); const tq2 = new Quaternion(); const te = new Euler();
+  const look = new Vector3();
   let size = { w: 0, h: 0 };
   let stageW = 1;
   let wideLayout = true;
-  const labels = LABELS.map((l, i) => ({ ...l, el: cards[i] || null, w0: 0, h0: 0 }));
+  let copyF = '';
+  const pose = new Float32Array(5); let shadowDirty = true; let shadowTick = 0;
+  const labels = LABELS.map((l, i) => ({ ...l, el: cards[i] || null, w0: 0, h0: 0, op: '', tr: '', k: '' }));
 
   const measure = () => labels.forEach((l) => { if (l.el) { l.w0 = l.el.offsetWidth; l.h0 = l.el.offsetHeight; } });
   const resize = () => {
@@ -225,7 +242,8 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
   };
   new ResizeObserver(resize).observe(canvas);
 
-  const frame = (dt) => {
+  // still: último fotograma antes de pararse (sombra al día)
+  const frame = (dt, still) => {
     t += dt;
     const since = introAt < 0 ? -1 : t - introAt;
     const intro = since < 0 ? 0 : easeOut(clamp(since / 1.5, 0, 1));
@@ -272,7 +290,7 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
     camera.setViewOffset(size.w, size.h, size.w / 2 - cx, 0, size.w, size.h);
     const yaw = (0.2 + mouse.x * 0.28) * (1 - 0.6 * e);
     const pitch = 0.13 + mouse.y * -0.08 + e * 0.03;
-    const look = new Vector3(0, 2.4 + e * (wideLayout ? 0.45 : -0.25), 0);
+    look.set(0, 2.4 + e * (wideLayout ? 0.45 : -0.25), 0);
     camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, look.y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
     camera.lookAt(look);
     camera.updateMatrixWorld();
@@ -295,8 +313,20 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
       if (w.shadow) w.shadow.material.opacity = 0.75 * (w.drop >= 1 ? 1 - smooth(0, 0.25, w.k) : smooth(0.6, 1, w.drop));
     });
 
+    if (shadows) {
+      const p0 = model.rotation.y, p1 = model.position.y, p2 = beam.rotation.z, p3 = pans[0].hang.rotation.z, p4 = pans[1].hang.rotation.z;
+      if (Math.abs(p0 - pose[0]) > 1e-4 || Math.abs(p1 - pose[1]) > 1e-4 || Math.abs(p2 - pose[2]) > 1e-4 || Math.abs(p3 - pose[3]) > 1e-4 || Math.abs(p4 - pose[4]) > 1e-4) shadowDirty = true;
+      if (shadowDirty && (still || (shadowTick++ & 1) === 0)) {
+        renderer.shadowMap.needsUpdate = true;
+        pose[0] = p0; pose[1] = p1; pose[2] = p2; pose[3] = p3; pose[4] = p4;
+        shadowDirty = false;
+      }
+    }
     renderer.render(scene, camera);
-    if (copy && wideLayout) copy.style.filter = e > 0.001 ? `opacity(${(1 - 0.9 * smooth(0.05, 0.6, e)).toFixed(3)})` : '';
+    if (copy && wideLayout) {
+      const f = e > 0.001 ? `opacity(${(1 - 0.9 * smooth(0.05, 0.6, e)).toFixed(3)})` : '';
+      if (f !== copyF) { copyF = f; copy.style.filter = f; }
+    }
 
     // Rótulos: bajo cada plato al terminar la entrada; al bajar, junto a sus pesas
     const cw = size.w, ch = size.h;
@@ -314,30 +344,52 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
       const x1 = bx - l.w0 / 2; const y1 = by + 14;
       const x = x0 + (x1 - x0) * kk; const y = y0 + (y1 - y0) * kk;
       const o = smooth(l.show, l.show + 0.6, since) * (since >= 0 ? 1 : 0);
-      l.el.style.opacity = Math.max(o, e > 0.02 ? smooth(0.2, 0.5, e) : 0).toFixed(3);
-      l.el.style.transform = `translate3d(${x.toFixed(1)}px,${(y + (1 - o) * 10).toFixed(1)}px,0)`;
-      l.el.dataset.k = kk > 0.5 ? 'out' : 'in';
+      const op = Math.max(o, e > 0.02 ? smooth(0.2, 0.5, e) : 0).toFixed(3);
+      const tr = `translate3d(${x.toFixed(1)}px,${(y + (1 - o) * 10).toFixed(1)}px,0)`;
+      const k = kk > 0.5 ? 'out' : 'in';
+      if (op !== l.op) { l.op = op; l.el.style.opacity = op; }
+      if (tr !== l.tr) { l.tr = tr; l.el.style.transform = tr; }
+      if (k !== l.k) { l.k = k; l.el.dataset.k = k; }
     });
 
     const busy = (introAt >= 0 && since < 6.5) || Math.abs(vel) > 0.002 || Math.abs(scrollP - scrollS) > 0.0005 || Math.abs(mouse.tx - mouse.x) > 0.002 || Math.abs(mouse.ty - mouse.y) > 0.002 || pans.some((p) => Math.abs(p.swingV) > 0.002);
     return busy;
   };
 
+  // Solo dibuja mientras algo se mueve, y un poco más (0,25 s) para que lo que queda se asiente
+  const IDLE = 0.25;
+  const dts = new Float32Array(10); let dtn = 0;
+  const stop = () => { last = 0; dtn = 0; lvl = Math.max(0, lvl - 1); };
   const loop = (now) => {
     raf = 0;
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+    // Nada se ha movido desde el último fotograma: uno más, nítido y con la sombra al día, y se para
+    if (idle >= IDLE) { setDpr(dprMax); frame(0, true); stop(); return; }
+    const gap = last ? now - last : 0;
+    const dt = gap ? Math.min(0.1, gap / 1000) : 1 / 60;
     last = now;
-    const busy = frame(dt);
+    // Mediana de los últimos 10 fotogramas: los tirones sueltos no cuentan, la lentitud seguida sí
+    if (gap) {
+      dts[dtn++ % 10] = gap;
+      if (dtn % 10 === 0 && lvl < LEVELS.length - 1) {
+        const s = Array.from(dts).sort((a, b) => a - b); const med = (s[4] + s[5]) / 2;
+        if (med > 26) lvl = Math.min(LEVELS.length - 1, lvl + (med > 50 ? 2 : 1));
+      }
+    }
+    setDpr(LEVELS[lvl]);
+    const busy = frame(dt, false);
     idle = busy ? 0 : idle + dt;
-    if (visible && idle < 0.4) raf = requestAnimationFrame(loop); else last = 0;
+    if (!visible) { stop(); return; } // fuera de la vista no hace falta el fotograma nítido
+    if (idle < IDLE || dpr !== dprMax || shadowDirty) raf = requestAnimationFrame(loop);
+    else stop();
   };
-  function wake() { idle = 0; if (loaded && !raf && visible) raf = requestAnimationFrame(loop); }
+  function wake() { idle = 0; if (loaded && !raf && visible && !failed) raf = requestAnimationFrame(loop); }
 
   const start = () => {
     loaded = true;
     resize();
-    frame(0);
-    onReady && onReady();
+    if (scroll) { scrollP = scrollS = scroll.p; scroll.on = () => { scrollP = scroll.p; wake(); }; }
+    frame(0, true);
+    if (onReady) onReady();
     measure();
     // Entrada cuando se ve buena parte del escenario
     const io = new IntersectionObserver((es) => {
@@ -349,12 +401,6 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
     }, { threshold: [0, 0.2, 0.5] });
     io.observe(stage);
     document.addEventListener('visibilitychange', () => { visible = !document.hidden; if (visible) wake(); });
-    // Con el scroll: en pantalla ancha la portada se queda fija mientras salen las pesas; en estrecha, al pasar
-    if (ST) {
-      const onUpdate = (self) => { scrollP = self.progress; wake(); };
-      // (en pantalla estrecha la balanza queda con sus pesas y rótulos: la entrada empieza justo al verla)
-      if (window.matchMedia('(min-width: 981px)').matches) ST.create({ trigger: hero, start: 'top top', end: '+=110%', pin: true, scrub: 0.5, onUpdate, refreshPriority: 1 });
-    }
     if (fine) {
       hero.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse') return;
@@ -368,7 +414,7 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
   // ---------- Modelo ----------
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
-  loader.load(src, (gltf) => {
+  const place = (gltf) => {
     const byName = {};
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -379,17 +425,41 @@ export function mountBalanza3D({ stage, canvas, cards, hero, copy, fine, ST, src
       o.castShadow = shadows && !/^w_/.test(o.name); // las pesas en el aire no manchan el suelo
       byName[o.name] = o;
     });
+    if (!byName.base || !byName.beam) throw new Error('modelo incompleto');
     // Cada pieza viene con su origen en su eje; el nodo solo guarda la transformación de la compresión
-    const place = (o, parent) => { if (!o) return; o.removeFromParent(); parent.add(o); };
-    place(byName.base, model);
-    place(byName.beam, beam);
-    place(byName.panL, pans[0].hang);
-    place(byName.panR, pans[1].hang);
-    W.forEach((w) => place(byName[w.id], w.g));
-    start();
-  }, undefined, () => { onFail && onFail(); });
+    const put = (o, parent) => { if (!o) return; o.removeFromParent(); parent.add(o); };
+    put(byName.base, model);
+    put(byName.beam, beam);
+    put(byName.panL, pans[0].hang);
+    put(byName.panR, pans[1].hang);
+    W.forEach((w) => put(byName[w.id], w.g));
+  };
+  const gltf = data
+    ? data.then((buf) => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
+    : loader.loadAsync(src);
+  gltf.catch(() => {}); // se atiende abajo
 
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; onFail && onFail(); });
+  (async () => {
+    // Reflejos: el estudio se hornea en su propia tarea mientras termina de llegar el modelo
+    await nextTask();
+    const pmrem = new PMREMGenerator(renderer);
+    const room = studio();
+    scene.environment = pmrem.fromScene(room, 0.015).texture;
+    pmrem.dispose();
+    room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    place(await gltf);
+    // Los shaders se compilan antes del primer fotograma: donde el navegador lo permite (KHR_parallel_shader_compile),
+    // sin bloquear la página; si no, se piden y se deja un momento al proceso gráfico antes de dibujar
+    await nextTask();
+    resize();
+    if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera);
+    else { renderer.compile(scene, camera); await new Promise((r) => setTimeout(r, 120)); }
+    if (failed) return;
+    await nextTask();
+    start();
+  })().catch(() => fail());
+
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(); });
 }
 
 if (typeof window !== 'undefined') window.albMountBalanza3D = mountBalanza3D;
