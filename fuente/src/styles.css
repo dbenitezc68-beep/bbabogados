@@ -264,36 +264,32 @@ html.js-motion .hero-lede { animation: heroSlide 1.25s var(--ease) .14s both; }
 .qfind-chips button { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 99px; padding: .32rem .75rem; font-size: max(.84rem, var(--fs-min)); transition: border-color .3s, background-color .3s; }
 .qfind-chips button:hover { border-color: var(--fg); }
 
-/* El escenario de la portada: la balanza es una foto de estudio recortada. balanza.js (efecto A01) la hace entrar,
-   flotar, inclinarse con el ratón y brillar; sin JavaScript o sin el efecto queda quieta */
+/* El escenario de la portada: balanza 3D de plata con pesos (balanza3d.js, efecto A01). Hasta que el 3D está listo, sin
+   WebGL, sin JavaScript o sin el efecto se ve una imagen fija de la misma balanza */
 .hero-stage { position: relative; height: min(640px, 76svh); }
-.sp { position: absolute; inset: -4% -6% 0; perspective: 1100px; --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 30%; --gl: 0; }
-.sp-halo { position: absolute; left: 50%; top: 46%; width: 92%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), color-mix(in srgb, var(--accent2) 10%, transparent) 55%, transparent); filter: blur(10px); opacity: .85; pointer-events: none; }
-.sp-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); will-change: transform; }
-.sp-float { position: absolute; inset: 0 0 7%; }
-.sp-img, .sp-glint, .sp-sweep { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.sp-img { filter: drop-shadow(0 30px 38px rgba(0, 0, 0, .5)) drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); user-select: none; -webkit-user-drag: none; }
-/* Brillo que sigue al ratón y destello que recorre el metal: recortados con la propia foto */
-.sp-glint, .sp-sweep { -webkit-mask: var(--sp-src) center / contain no-repeat; mask: var(--sp-src) center / contain no-repeat; pointer-events: none; mix-blend-mode: soft-light; }
-.sp-glint { background: radial-gradient(circle at var(--gx) var(--gy), rgba(255, 250, 235, .95), rgba(255, 240, 210, .35) 18%, transparent 42%); opacity: var(--gl); transition: opacity .6s; }
-.sp-sweep { background: linear-gradient(105deg, transparent 38%, rgba(255, 252, 240, .9) 48%, rgba(255, 245, 220, .4) 52%, transparent 62%) no-repeat; background-size: 250% 100%; background-position: 120% 0; mix-blend-mode: overlay; opacity: 0; }
-.sp-shadow { position: absolute; left: 50%; bottom: 3%; width: 52%; height: 7%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .55), transparent); filter: blur(6px); pointer-events: none; }
-/* Con el efecto encendido: entrada, flotación y destello */
-html.js-motion:not(.no-A01) .sp-tilt { opacity: 0; transform: translateY(9%) scale(.9) rotateX(var(--rx)) rotateY(var(--ry)); filter: blur(14px); transition: opacity 1.1s var(--ease), transform 1.4s var(--ease), filter 1.1s var(--ease); }
-html.js-motion:not(.no-A01) .sp-shadow, html.js-motion:not(.no-A01) .sp-halo { opacity: 0; transition: opacity 1.4s var(--ease) .2s; }
-html.js-motion:not(.no-A01) .sp.in .sp-tilt { opacity: 1; filter: none; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: opacity 1.1s var(--ease), transform 1.4s var(--ease), filter 1.1s var(--ease); }
-html.js-motion:not(.no-A01) .sp.in.live .sp-tilt { transition: none; }
-html.js-motion:not(.no-A01) .sp.in .sp-halo { opacity: .85; }
-html.js-motion:not(.no-A01) .sp.in .sp-shadow { opacity: 1; }
-html.js-motion:not(.no-A01) .sp.in .sp-float { animation: spFloat 7s ease-in-out 1.4s infinite; }
-html.js-motion:not(.no-A01) .sp.in .sp-shadow { animation: spShadow 7s ease-in-out 1.4s infinite; }
-html.js-motion:not(.no-A01) .sp.in .sp-sweep { animation: spSweep 2.2s var(--ease) .9s 1 both; }
-html.js-motion:not(.no-A01) .sp.in.sweep .sp-sweep { animation: spSweep 1.8s var(--ease) 0s 1 both; }
-.hero.off .sp-float, .hero.off .sp-shadow { animation-play-state: paused !important; }
-@keyframes spFloat { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-2.2%) rotate(.6deg); } }
-@keyframes spShadow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.88); opacity: .7; } }
+.b3 { position: absolute; inset: -6% -10% -2%; pointer-events: none; container-type: size; }
+.b3-poster, .b3-gl { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* En ancho el lienzo se alarga por detrás del texto; la imagen fija ocupa solo el sitio de la balanza */
+@media (min-width: 981px) { .b3 { left: -118%; } .b3 .b3-poster { left: 46.491%; width: 53.509%; object-fit: fill; } }
+.b3-gl { opacity: 0; transition: opacity .6s var(--ease); }
+.b3.is-ready .b3-gl { opacity: 1; }
+.b3.is-ready .b3-poster { opacity: 0; transition: opacity .6s var(--ease); }
+.b3-cards { position: absolute; inset: 0; pointer-events: none; }
+.b3-card { position: absolute; left: 0; top: 0; margin: 0; padding: .5rem .9rem .55rem; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--accent-line) 50%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--night) 70%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .7); opacity: 0; }
+.b3-card b { display: block; font-family: var(--f-display); font-weight: 520; font-size: clamp(.95rem, 1.25vw, 1.15rem); letter-spacing: .08em; line-height: 1; color: var(--accent-line); }
+/* Sin 3D (sin JavaScript, sin WebGL, con «reducir movimiento» o con el efecto apagado) los rótulos quedan quietos bajo
+   los platos de la imagen fija; --px/--py son su sitio en la imagen (se miden al hacerla) */
+.b3-card[data-w="0"] { --px: .2152; --py: .5738; }
+.b3-card[data-w="1"] { --px: .8144; --py: .5901; }
+html:not(.js) .b3-card, .js-reduced .b3-card, .no-A01 .b3-card, .b3.is-still .b3-card {
+  --bw: min(100cqw, 100cqh * .9016); --bh: calc(var(--bw) / .9016);
+  opacity: 1; transform: translate(-50%, 0);
+  left: calc((100cqw - var(--bw)) / 2 + var(--px) * var(--bw)); top: calc((100cqh - var(--bh)) / 2 + var(--py) * var(--bh) + 10px);
+}
+@media (min-width: 981px) {
+  html:not(.js) .b3-card, .js-reduced .b3-card, .no-A01 .b3-card, .b3.is-still .b3-card { left: calc(46.491cqw + var(--px) * 53.509cqw); top: calc(var(--py) * 100cqh + 10px); }
+}
 @keyframes scaleRing { from { opacity: .9; transform: scale(.1); } to { opacity: 0; transform: scale(3.2); } }
-@keyframes spSweep { 0% { background-position: 120% 0; opacity: 1; } 100% { background-position: -40% 0; opacity: 1; } }
 .hero.off .live-dot::after, .hero.off .scroll-cue i::after, .off .bub-typing i { animation-play-state: paused !important; }
 .bub { max-width: 88%; padding: .5rem .75rem; border-radius: 14px; margin-bottom: .45rem; font-size: .84rem; }
 .bub-l { background: color-mix(in srgb, var(--chalk) 9%, transparent); border-bottom-left-radius: 4px; }
@@ -902,7 +898,9 @@ html.js-motion .form-done .stamp { animation: stampIn .7s var(--ease) both; }
 @media (max-width: 760px) {
   .hero { min-height: 0; }
   .hero-t { font-size: clamp(2.7rem, 12.4vw, 4.2rem); }
-  .hero-stage { height: min(280px, 72vw); margin-top: 0; }
+  .hero-stage { height: min(440px, 112vw); margin-top: 0; }
+  .b3-card { padding: .4rem .7rem .45rem; white-space: normal; max-width: 7.6rem; text-align: center; border-radius: 14px; }
+  .b3-card b { font-size: max(.72rem, var(--fs-min)); letter-spacing: .06em; line-height: 1.15; }
   .hero-foot { flex-direction: column; align-items: flex-start; }
   .scroll-cue { display: none; }
   .shop-grid, .shop-grid-3, .feat-grid, .case-grid, .mat-grid, .princ-grid, .incl-cols, .dash-grid { grid-template-columns: minmax(0, 1fr); }

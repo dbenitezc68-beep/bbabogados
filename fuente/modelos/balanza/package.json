@@ -1,0 +1,11 @@
+{
+  "name": "albogred-balanza",
+  "private": true,
+  "description": "Herramientas para comprimir el modelo 3D de la balanza de la portada (assets/models/balanza.glb)",
+  "scripts": {
+    "glb": "sh make.sh"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "4.5.1"
+  }
+}

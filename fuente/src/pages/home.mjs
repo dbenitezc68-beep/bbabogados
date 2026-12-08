@@ -2,16 +2,15 @@
 import { SITE, SERVICES, STEPS, FEATURES, FAQ, REVIEWS, PRINCIPLES, PRICE } from '../site.mjs';
 import { esc, icon, mark, serviceCard, faqList, finalCta, faqLd, serviceLd } from '../layout.mjs';
 
-// Balanza de la portada: una foto de estudio recortada (latón pulido, fondo transparente). balanza.js le da el efecto
-// (entrada, flotación, inclinación con el ratón y brillo que recorre el metal). Sin JavaScript se ve la foto quieta.
-const BALANZA = { src: 'assets/img/balanza.webp', w: 1285, h: 1400 };
-const heroScale = () => `<div class="sp" data-scale-photo style="--sp-src:url('${BALANZA.src}')">
-      <i class="sp-halo"></i>
-      <div class="sp-tilt"><div class="sp-float">
-        <img class="sp-img" src="${BALANZA.src}" width="${BALANZA.w}" height="${BALANZA.h}" alt="" decoding="async" fetchpriority="high">
-        <i class="sp-glint"></i><i class="sp-sweep"></i>
-      </div></div>
-      <i class="sp-shadow"></i>
+// Balanza de la portada: balanza 3D de plata (balanza3d.js con Three.js y el modelo assets/models/balanza.glb, hecho en
+// Blender con fuente/modelos/balanza/gen.py; efecto A01). Caen en un plato las pesas de hierro «SUS PROBLEMAS», la
+// balanza se vence, y la pesa de latón «NUESTRAS SOLUCIONES» la devuelve al equilibrio. Al bajar, las pesas salen
+// con su rótulo. Mientras carga, sin WebGL, sin JavaScript o con el efecto apagado se ve una imagen fija de la balanza.
+export const BAL_LABELS = ['SUS PROBLEMAS', 'NUESTRAS SOLUCIONES'];
+const heroScale = () => `<div class="b3" data-balanza3d data-src="${globalThis.ALB_BAL3D || 'assets/web/balanza3d.js'}" data-model="${globalThis.ALB_BALGLB || 'assets/models/balanza.glb'}">
+      <img class="b3-poster" src="assets/img/balanza-3d.webp" width="1246" height="1382" alt="" decoding="async" fetchpriority="high">
+      <canvas class="b3-gl"></canvas>
+      <div class="b3-cards">${BAL_LABELS.map((l, i) => `<p class="b3-card" data-w="${i}"><b>${esc(l)}</b></p>`).join('')}</div>
     </div>`;
 
 export const stepIcon = ['user', 'doc', 'check', 'chat', 'lock', 'card', 'doc', 'invoice'];
