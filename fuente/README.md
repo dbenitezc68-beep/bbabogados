@@ -74,7 +74,9 @@ A11, E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src
   completa al quedarse quieta.
 - En pantalla ancha la portada se queda fija mientras salen las pesas. Ese fijado se crea con la página y no al llegar
   el 3D, para que el alto de la página no cambie después (las anclas como `#pasos` caen en su sitio); si el 3D no
-  puede cargar, se suelta.
+  puede cargar, se suelta, y si la pantalla pasa a estrecha (una tableta que gira) se deshace.
+- Si el 3D falla, o el navegador le quita el contexto WebGL (en el móvil, con la pestaña en segundo plano), queda la
+  imagen fija con sus dos rótulos; cuando el navegador devuelve el contexto, vuelve el 3D.
 - La balanza y la seda del fondo (E01) preparan sus programas gráficos sin bloquear la página donde el navegador lo
   permite (`KHR_parallel_shader_compile`; si no, esperan un momento antes de dibujar). Mientras tanto se ve la imagen
   fija de la balanza o el fondo en CSS.
