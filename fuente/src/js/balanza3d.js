@@ -7,7 +7,7 @@
 // con su rótulo. Solo dibuja mientras algo se mueve; fuera de pantalla no gasta nada.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, PMREMGenerator, Group, Mesh, MeshPhysicalMaterial, MeshBasicMaterial,
-  ShadowMaterial, PlaneGeometry, BoxGeometry, Vector3, Quaternion, Euler, Color, CanvasTexture,
+  ShadowMaterial, PlaneGeometry, BoxGeometry, Vector2, Vector3, Vector4, Quaternion, Euler, Color, CanvasTexture,
   DirectionalLight, SRGBColorSpace, NeutralToneMapping, MathUtils, BackSide, DoubleSide, PCFShadowMap,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -54,20 +54,24 @@ function bakedMaterial(key, params, look) {
     uFill: { value: new Color(...(look.fill || [0, 0, 0])) }, uFillK: { value: look.fill ? 1 : 0 },
     uFillRough: { value: look.fillRough ?? 0.3 }, uFillMetal: { value: look.fillMetal ?? 0 },
     uBump: { value: look.bump || 0 }, // grano de fundición (solo el hierro)
+    // las mallas llegan comprimidas (posiciones de -1 a 1): uQ = desplazamiento y escala de cada una, para que el
+    // ruido vaya en unidades del modelo y salga igual en todas las piezas; uSmudge/uGrain = frecuencias del ruido
+    uQ: { value: new Vector4(0, 0, 0, 1) },
+    uSmudge: { value: new Vector2(...(look.smudge || [1.1, 4.3])) }, uGrain: { value: new Vector2(...(look.grain || [0, 0])) },
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aData;\nvarying vec3 vData;\nvarying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvData = aData;\nvObj = position;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aData;\nuniform vec4 uQ;\nvarying vec3 vData;\nvarying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvData = aData;\nvObj = position * uQ.w + uQ.xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vData;\nvarying vec3 vObj;\nuniform vec3 uTarnish, uEdge;\nuniform float uAO, uEdgeK, uCavRough, uPolish, uNoise, uOcc;\nuniform vec3 uFill;\nuniform float uFillK, uFillRough, uFillMetal, uBump;\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vData;\nvarying vec3 vObj;\nuniform vec3 uTarnish, uEdge;\nuniform float uAO, uEdgeK, uCavRough, uPolish, uNoise, uOcc;\nuniform vec3 uFill;\nuniform float uFillK, uFillRough, uFillMetal, uBump;\nuniform vec2 uSmudge, uGrain;\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   float albAo = vData.r;
   float albCv = vData.g * 2.0 - 1.0;
   float albCav = 1.0 - smoothstep(0.18, 0.92, albAo);
-  float albSm = albN(vObj * 2.3) * 0.65 + albN(vObj * 9.0) * 0.35;
+  float albSm = albN(vObj * uSmudge.x) * 0.65 + albN(vObj * uSmudge.y) * 0.35;
   diffuseColor.rgb = mix(diffuseColor.rgb, uTarnish, clamp(albCav * uAO + (albSm - 0.5) * uAO * 0.25, 0.0, 1.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, uEdge, smoothstep(0.08, 0.55, albCv) * uEdgeK);
   float albMask = smoothstep(0.3, 0.7, vData.b) * uFillK;
@@ -77,7 +81,7 @@ function bakedMaterial(key, params, look) {
   roughnessFactor = mix(roughnessFactor, uFillRough, albMask);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   if (uBump > 0.0) {
-    float albG = (albN(vObj * 70.0) * 0.7 + albN(vObj * 160.0) * 0.3) * uBump * (1.0 - smoothstep(0.3, 0.7, vData.b));
+    float albG = (albN(vObj * uGrain.x) * 0.7 + albN(vObj * uGrain.y) * 0.3) * uBump * (1.0 - smoothstep(0.3, 0.7, vData.b));
     vec3 albSx = normalize(dFdx(-vViewPosition)); vec3 albSy = normalize(dFdy(-vViewPosition));
     vec3 albR1 = cross(albSy, normal); vec3 albR2 = cross(normal, albSx);
     float albDet = dot(albSx, albR1) * faceDirection;
@@ -136,9 +140,17 @@ const nextTask = () => new Promise((r) => setTimeout(r, 0));
 
 // context: el contexto WebGL 2 que ya ha creado balanza.js · data: promesa con el .glb, que se descarga a la vez que este
 // paquete (si no llega, se pide src) · scroll: { p, on } con el avance del fijado de la portada, que crea balanza.js
-export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero, copy, fine, scroll, introDelay = 0, onReady, onFail }) {
+export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero, copy, fine, scroll, introFrom = 0, onReady, onFail, onLost }) {
   let failed = false; let raf = 0;
-  const fail = () => { if (failed) return; failed = true; cancelAnimationFrame(raf); raf = 0; if (onFail) onFail(); };
+  let lost = false; // contexto WebGL perdido de momento
+  let resetUI = null; // deja rótulos y texto como los pone la hoja de estilos (para la imagen fija)
+  const fail = () => {
+    if (failed) return;
+    failed = true; cancelAnimationFrame(raf); raf = 0;
+    if (scroll) scroll.on = null;
+    if (resetUI) resetUI();
+    if (onFail) onFail();
+  };
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, context: context || undefined, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -175,13 +187,15 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
   scene.add(key);
   const rim = new DirectionalLight(0xdde8ff, 1.6); rim.position.set(6, 5, -6); scene.add(rim);
 
-  const silver = bakedMaterial('ag', { color: 0xf2efe9, metalness: 1, roughness: 0.16 },
-    { tarnish: [0.2, 0.19, 0.18], edge: [1, 1, 1], ao: 0.85, edgeK: 0.25, cavRough: 0.28, polish: 0.08, noise: 0.08, occ: 0.92 });
-  const iron = bakedMaterial('fe', { color: 0x34322f, metalness: 0.62, roughness: 0.6 },
-    { tarnish: [0.075, 0.055, 0.045], edge: [0.6, 0.58, 0.56], ao: 0.7, edgeK: 0.7, cavRough: 0.15, polish: 0.2, noise: 0.18, occ: 0.85, fill: [0.8, 0.79, 0.77], fillRough: 0.22, fillMetal: 1, bump: 0.08 });
-  const brass = bakedMaterial('cu', { color: 0xe9bf74, metalness: 1, roughness: 0.17 },
-    { tarnish: [0.32, 0.2, 0.08], edge: [1, 0.9, 0.7], ao: 0.8, edgeK: 0.25, cavRough: 0.25, polish: 0.08, noise: 0.1, occ: 0.92, fill: [0.018, 0.016, 0.014], fillRough: 0.28, fillMetal: 0 });
-  const mats = { silver, iron, brass };
+  // Materiales por nombre en el modelo. Cada pieza lleva el suyo (comparten programa) con la escala de su malla
+  const MATS = {
+    silver: ['ag', { color: 0xf2efe9, metalness: 1, roughness: 0.16 },
+      { tarnish: [0.2, 0.19, 0.18], edge: [1, 1, 1], ao: 0.85, edgeK: 0.25, cavRough: 0.28, polish: 0.08, noise: 0.08, occ: 0.92, smudge: [1.1, 4.3] }],
+    iron: ['fe', { color: 0x34322f, metalness: 0.62, roughness: 0.6 },
+      { tarnish: [0.075, 0.055, 0.045], edge: [0.6, 0.58, 0.56], ao: 0.7, edgeK: 0.7, cavRough: 0.15, polish: 0.2, noise: 0.18, occ: 0.85, fill: [0.8, 0.79, 0.77], fillRough: 0.22, fillMetal: 1, bump: 0.08, smudge: [5.7, 22], grain: [173, 395] }],
+    brass: ['cu', { color: 0xe9bf74, metalness: 1, roughness: 0.17 },
+      { tarnish: [0.32, 0.2, 0.08], edge: [1, 0.9, 0.7], ao: 0.8, edgeK: 0.25, cavRough: 0.25, polish: 0.08, noise: 0.1, occ: 0.92, fill: [0.018, 0.016, 0.014], fillRough: 0.28, fillMetal: 0, smudge: [5.7, 22] }],
+  };
 
   const model = new Group(); scene.add(model);
   const beam = new Group(); beam.position.y = PIVOT_Y; model.add(beam);
@@ -223,11 +237,22 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
   let size = { w: 0, h: 0 };
   let stageW = 1;
   let wideLayout = true;
-  let copyF = '';
+  let copyF = ''; let copyOff = false;
   const pose = new Float32Array(5); let shadowDirty = true; let shadowTick = 0;
   const labels = LABELS.map((l, i) => ({ ...l, el: cards[i] || null, w0: 0, h0: 0, op: '', tr: '', k: '' }));
 
-  const measure = () => labels.forEach((l) => { if (l.el) { l.w0 = l.el.offsetWidth; l.h0 = l.el.offsetHeight; } });
+  let viewL = -Infinity; let viewR = Infinity; // parte visible del lienzo en horizontal (para que no se corten los rótulos)
+  const measure = () => {
+    labels.forEach((l) => { if (l.el) { l.w0 = l.el.offsetWidth; l.h0 = l.el.offsetHeight; } });
+    let x = 0;
+    for (let n = canvas; n; n = n.offsetParent) x += n.offsetLeft;
+    viewL = 12 - x; viewR = document.documentElement.clientWidth - 12 - x;
+  };
+  resetUI = () => {
+    labels.forEach((l) => { if (l.el) { l.el.style.opacity = ''; l.el.style.transform = ''; delete l.el.dataset.k; } l.op = ''; l.tr = ''; l.k = ''; });
+    if (copy) { copy.style.filter = ''; copy.classList.remove('is-faded'); }
+    copyF = ''; copyOff = false;
+  };
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     stageW = stage.clientWidth || w;
@@ -323,9 +348,12 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
       }
     }
     renderer.render(scene, camera);
-    if (copy && wideLayout) {
-      const f = e > 0.001 ? `opacity(${(1 - 0.9 * smooth(0.05, 0.6, e)).toFixed(3)})` : '';
+    if (copy) {
+      // en ancho el texto se apaga mientras salen las pesas y, ya apagado, no se puede pulsar por debajo de ellas
+      const f = wideLayout && e > 0.001 ? `opacity(${(1 - 0.9 * smooth(0.05, 0.6, e)).toFixed(3)})` : '';
       if (f !== copyF) { copyF = f; copy.style.filter = f; }
+      const off = wideLayout && e > 0.3;
+      if (off !== copyOff) { copyOff = off; copy.classList.toggle('is-faded', off); }
     }
 
     // Rótulos: bajo cada plato al terminar la entrada; al bajar, junto a sus pesas
@@ -342,7 +370,7 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
       const kk = smooth(0.25, 0.7, e);
       const x0 = ax - l.w0 / 2; const y0 = ay + 10;
       const x1 = bx - l.w0 / 2; const y1 = by + 14;
-      const x = x0 + (x1 - x0) * kk; const y = y0 + (y1 - y0) * kk;
+      const x = clamp(x0 + (x1 - x0) * kk, viewL, viewR - l.w0); const y = y0 + (y1 - y0) * kk;
       const o = smooth(l.show, l.show + 0.6, since) * (since >= 0 ? 1 : 0);
       const op = Math.max(o, e > 0.02 ? smooth(0.2, 0.5, e) : 0).toFixed(3);
       const tr = `translate3d(${x.toFixed(1)}px,${(y + (1 - o) * 10).toFixed(1)}px,0)`;
@@ -382,20 +410,20 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
     if (idle < IDLE || dpr !== dprMax || shadowDirty) raf = requestAnimationFrame(loop);
     else stop();
   };
-  function wake() { idle = 0; if (loaded && !raf && visible && !failed) raf = requestAnimationFrame(loop); }
+  function wake() { idle = 0; if (loaded && !raf && visible && !failed && !lost) raf = requestAnimationFrame(loop); }
 
   const start = () => {
     loaded = true;
     resize();
     if (scroll) { scrollP = scrollS = scroll.p; scroll.on = () => { scrollP = scroll.p; wake(); }; }
     frame(0, true);
-    if (onReady) onReady();
+    if (onReady && !lost) onReady();
     measure();
     // Entrada cuando se ve buena parte del escenario
     const io = new IntersectionObserver((es) => {
       es.forEach((en) => {
         visible = en.isIntersecting;
-        if (visible && introAt < 0 && en.intersectionRatio > 0.2) introAt = t + Math.max(0.1, introDelay);
+        if (visible && introAt < 0 && en.intersectionRatio > 0.2) introAt = t + Math.max(0.1, (introFrom - performance.now()) / 1000);
         if (visible) wake();
       });
     }, { threshold: [0, 0.2, 0.5] });
@@ -421,7 +449,9 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
       const geo = o.geometry;
       const col = geo.getAttribute('color');
       if (col) { geo.setAttribute('aData', col); geo.deleteAttribute('color'); }
-      o.material = mats[o.material.name] || silver;
+      const m = bakedMaterial(...(MATS[o.material.name] || MATS.silver));
+      m.userData.u.uQ.value.set(o.position.x, o.position.y, o.position.z, o.scale.x); // compresión de esta malla
+      o.material = m;
       o.castShadow = shadows && !/^w_/.test(o.name); // las pesas en el aire no manchan el suelo
       byName[o.name] = o;
     });
@@ -434,6 +464,16 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
     put(byName.panR, pans[1].hang);
     W.forEach((w) => put(byName[w.id], w.g));
   };
+  const environment = () => {
+    const pmrem = new PMREMGenerator(renderer);
+    const old = scene.environment;
+    const room = studio();
+    scene.environment = pmrem.fromScene(room, 0.015).texture;
+    pmrem.dispose();
+    // el estudio solo sirve para sacar los reflejos: se suelta
+    room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    if (old) old.dispose();
+  };
   const gltf = data
     ? data.then((buf) => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
     : loader.loadAsync(src);
@@ -442,11 +482,7 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
   (async () => {
     // Reflejos: el estudio se hornea en su propia tarea mientras termina de llegar el modelo
     await nextTask();
-    const pmrem = new PMREMGenerator(renderer);
-    const room = studio();
-    scene.environment = pmrem.fromScene(room, 0.015).texture;
-    pmrem.dispose();
-    room.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    environment();
     place(await gltf);
     // Los shaders se compilan antes del primer fotograma: donde el navegador lo permite (KHR_parallel_shader_compile),
     // sin bloquear la página; si no, se piden y se deja un momento al proceso gráfico antes de dibujar
@@ -459,7 +495,22 @@ export function mountBalanza3D({ context, data, src, stage, canvas, cards, hero,
     start();
   })().catch(() => fail());
 
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(); });
+  // Contexto WebGL perdido (en el móvil, con la pestaña en segundo plano): imagen fija hasta que el navegador lo
+  // devuelva; entonces se rehacen los reflejos del estudio, que vivían en la tarjeta gráfica, y sigue el 3D
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    if (failed) return;
+    lost = true; cancelAnimationFrame(raf); raf = 0; last = 0;
+    if (resetUI) resetUI();
+    if (onLost) onLost(true);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (failed || !lost) return;
+    try { environment(); } catch (err) { fail(); return; }
+    lost = false; shadowDirty = true;
+    if (onLost) onLost(false, loaded);
+    wake();
+  });
 }
 
 if (typeof window !== 'undefined') window.albMountBalanza3D = mountBalanza3D;

@@ -118,8 +118,15 @@ const css = (await transform(cssSrc, { loader: 'css', minify: true, logLevel: 'w
 wr('assets/web/app.js', js);
 wr('assets/web/styles.css', css);
 // Balanza 3D de la portada (Three.js): paquete aparte que la portada carga después del primer pintado
-const bal3d = (await build({ entryPoints: [path.join(fuente, 'src/js/balanza3d.js')], nodePaths: [path.join(tools, 'node_modules')], bundle: true, format: 'iife', target: ['es2020'], minify: true, legalComments: 'none', write: false, logLevel: 'warning' })).outputFiles[0].text;
+// Lleva three.js y el descompresor de meshoptimizer (los dos con licencia MIT): sus avisos van al final del paquete y,
+// completos, en balanza3d.js.LICENSE.txt al lado
+const bal3d = (await build({ entryPoints: [path.join(fuente, 'src/js/balanza3d.js')], nodePaths: [path.join(tools, 'node_modules')], bundle: true, format: 'iife', target: ['es2020'], minify: true, legalComments: 'eof', banner: { js: '/*! Incluye three.js y meshoptimizer (MIT): avisos de copyright y licencia en balanza3d.js.LICENSE.txt */' }, write: false, logLevel: 'warning' })).outputFiles[0].text;
 wr('assets/web/balanza3d.js', bal3d);
+{
+  const mit = fs.readFileSync(nm('three/LICENSE'), 'utf8').trim();
+  const meshopt = fs.readFileSync(nm('three/examples/jsm/libs/meshopt_decoder.module.js'), 'utf8').match(/Copyright[^\n]*/)[0].trim();
+  wr('assets/web/balanza3d.js.LICENSE.txt', `balanza3d.js (la balanza 3D de la portada) incluye código de terceros:\n\n== three.js (https://threejs.org) ==\n\n${mit}\n\n== meshoptimizer, descompresor (https://github.com/zeux/meshoptimizer) ==\n\n${mit.replace(/Copyright[^\n]*/, meshopt)}\n`);
+}
 globalThis.ALB_BAL3D = `assets/web/balanza3d.js?v=${hash(bal3d)}`;
 // Modelo de la balanza (se genera con fuente/modelos/balanza; aquí solo se le pone la huella para la caché)
 globalThis.ALB_BALGLB = `assets/models/balanza.glb?v=${hash(fs.readFileSync(path.join(site, 'assets/models/balanza.glb')))}`;
