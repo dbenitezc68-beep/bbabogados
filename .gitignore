@@ -4,3 +4,6 @@ fuente/src/js/_data.json
 # Sistema y Vercel
 .DS_Store
 .vercel
+
+# Permisos y ajustes personales de Claude Code (no se comparten)
+.claude/settings.local.json
