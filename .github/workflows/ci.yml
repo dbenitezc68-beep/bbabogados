@@ -1,0 +1,69 @@
+name: CI
+
+# La web publicada (los .html de la raíz y assets/) se genera desde fuente/.
+# El CI comprueba dos cosas: que lo publicado es exactamente lo que producen
+# las fuentes de hoy, y que las 56 comprobaciones de smoke.mjs pasan sobre esa
+# web en un navegador real.
+#
+# `npm run test:interact` todavía no se ejecuta aquí: el 2026-12-16 fallaba una
+# de sus 52 comprobaciones («El ancla #pasos lleva al inicio del carril»), igual
+# en dos pasadas seguidas. Añadirlo al CI antes de resolver eso dejaría el
+# repositorio en rojo permanente. Las otras 51 pasan.
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: fuente/tools
+
+jobs:
+  web:
+    name: Construcción y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: fuente/tools/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Se para sola si alguna paleta no llega al contraste mínimo (WCAG AA).
+      - name: Construir
+        run: npm run build
+
+      # Si esto falla, o se editó la raíz a mano, o se cambió fuente/ sin
+      # reconstruir. sitemap.xml queda fuera: su lastmod es la fecha del día.
+      - name: La web publicada coincide con fuente/
+        working-directory: .
+        run: |
+          deriva=$(git status --porcelain -- . ':!fuente' ':!sitemap.xml')
+          if [ -n "$deriva" ]; then
+            echo "::error::La raíz no coincide con lo que produce fuente/. Reconstruye con 'npm run build' en fuente/tools y sube el resultado."
+            echo "$deriva"
+            git --no-pager diff -- . ':!fuente' ':!sitemap.xml' | head -300
+            exit 1
+          fi
+          echo "La raíz coincide con lo construido."
+
+      # playwright no está en package.json: las pruebas lo cargan de
+      # node_modules (ver loadPlaywright en fuente/tools/lib.mjs). Se instala
+      # después de comprobar la deriva para no tocar package-lock.json antes.
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Pruebas de carga (smoke)
+        run: npm test

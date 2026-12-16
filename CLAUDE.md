@@ -33,6 +33,13 @@ npm run test:interact     # solicitud completa, formularios, paletas, tienda, á
 Playwright con Chromium. Las pruebas **no envían nada fuera del ordenador**: el
 envío de formularios se simula.
 
+`.github/workflows/ci.yml` hace en cada push y cada PR: construir, comprobar que
+la raíz publicada coincide **byte a byte** con lo que producen las fuentes
+(`sitemap.xml` queda fuera, su `lastmod` es la fecha del día) y ejecutar
+`npm test`. `npm run test:interact` todavía no está en el CI: el 2026-12-16
+fallaba una de sus 52 comprobaciones, «El ancla #pasos lleva al inicio del
+carril», de forma reproducible. Ejecútalo a mano hasta que eso se resuelva.
+
 ## Reglas de este repositorio
 
 - **Es de un cliente, y está en producción.** Precio, condiciones, textos
