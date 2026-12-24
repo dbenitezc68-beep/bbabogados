@@ -61,18 +61,23 @@ A11, E02, E05 y E11). La lista, con dónde se ve cada uno, está en `FX` de `src
   `?fx=todas` y `?fx=ninguna` las encienden o apagan todas.
 - Para dejar la selección definitiva: poner en `FX_OFF` de `src/site.mjs` los códigos que se apagan y reconstruir.
   Ahora está vacía, así que están todas encendidas.
-- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna (la balanza de la entrada se dibuja quieta y
-  en equilibrio). Sin JavaScript, sin WebGL o con A01 apagada, la balanza de la entrada es un dibujo en SVG; el anillo
-  de casos es una fila de tarjetas y el pasillo de fases una rejilla.
+- Con «reducir movimiento» activado en el sistema no se ejecuta ninguna (la balanza de la entrada es una imagen fija
+  de la misma balanza, con sus rótulos). Sin JavaScript, sin WebGL 2 o con A01 apagada, también queda esa imagen; el
+  anillo de casos es una fila de tarjetas y el pasillo de fases una rejilla.
 
 ### Fluidez
 
-- La balanza 3D de la entrada (A01) solo dibuja mientras algo se mueve (pesos, cruz, chispas o el ratón) y se monta
-  después del primer pintado. Si el equipo no llega a 60 fotogramas por segundo, baja la resolución mientras se mueve
-  y vuelve a la completa al quedarse quieta.
+- La balanza 3D de plata de la entrada (A01, Three.js en el paquete aparte `balanza3d.js`) se pide después del primer
+  pintado y el modelo se descarga a la vez que el paquete; cada paso pesado del arranque va en su propia tarea. Solo
+  dibuja mientras algo se mueve (entrada, cruz, scroll o ratón) y la sombra solo se recalcula cuando se mueve la
+  balanza. Si el equipo no llega a unos 38 fotogramas por segundo, baja la resolución mientras se mueve y vuelve a la
+  completa al quedarse quieta.
+- En pantalla ancha la portada se queda fija mientras salen las pesas. Ese fijado se crea con la página y no al llegar
+  el 3D, para que el alto de la página no cambie después (las anclas como `#pasos` caen en su sitio); si el 3D no
+  puede cargar, se suelta.
 - La balanza y la seda del fondo (E01) preparan sus programas gráficos sin bloquear la página donde el navegador lo
-  permite (`KHR_parallel_shader_compile`; si no, esperan unos fotogramas antes de comprobarlos). Mientras tanto se ve
-  el dibujo en SVG o el fondo en CSS.
+  permite (`KHR_parallel_shader_compile`; si no, esperan un momento antes de dibujar). Mientras tanto se ve la imagen
+  fija de la balanza o el fondo en CSS.
 - La seda va a 30 fotogramas por segundo; la constelación (A09), también cuando ya está formada y nadie la toca. Nada
   se anima fuera de la vista ni con la pestaña oculta.
 - Se quitaron los titulares que respiran (A04): cambiar el grosor de las letras con el scroll era lo que más frenaba.
